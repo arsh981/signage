@@ -1,11 +1,14 @@
 // Supabase Edge Function: receives Shopify "Order payment" webhooks and activates
 // SignageGeeks accounts (matched by the customer's email).
 // Secrets (Supabase → Edge Functions → Secrets): SHOPIFY_WEBHOOK_SECRET (from Shopify → Settings → Notifications → Webhooks).
-// Optional: SIGNAGE_SKU (default SIGNAGEGEEKS-SCREEN).
+// Optional: SIGNAGE_SKU (default SIGNAGEGEEKS-SCREEN, 1 screen each) and SIGNAGE_PACK_SKU (default SIGNAGEGEEKS-5PACK, 5 screens each).
+// Monthly renewals from the Shopify Subscriptions app arrive as new paid orders, so each one extends the account another month.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SECRET = Deno.env.get("SHOPIFY_WEBHOOK_SECRET") ?? "";
 const SKU = (Deno.env.get("SIGNAGE_SKU") ?? "SIGNAGEGEEKS-SCREEN").toUpperCase();
+const PACK_SKU = (Deno.env.get("SIGNAGE_PACK_SKU") ?? "SIGNAGEGEEKS-5PACK").toUpperCase();
+const SCREENS_PER_SKU: Record<string, number> = { [SKU]: 1, [PACK_SKU]: 5 };
 
 async function validSignature(body: string, given: string | null): Promise<boolean> {
   if (!given || !SECRET) return false;
@@ -36,8 +39,7 @@ Deno.serve(async (req) => {
   if (!["paid", "partially_paid"].includes(status)) return new Response("not paid: " + status);
 
   const screens = (order.line_items ?? [])
-    .filter((li: any) => String(li.sku ?? "").toUpperCase() === SKU)
-    .reduce((n: number, li: any) => n + Number(li.quantity ?? 0), 0);
+    .reduce((n: number, li: any) => n + (SCREENS_PER_SKU[String(li.sku ?? "").toUpperCase()] ?? 0) * Number(li.quantity ?? 0), 0);
   if (!screens) return new Response("no SignageGeeks items");
 
   const email = order.email || order.contact_email || order.customer?.email;

@@ -419,34 +419,75 @@
 
   // ---------- billing ----------
   const fmtDate = (d) => d ? new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+  // Plans sold as monthly subscriptions in the AttireGeeks Shopify store (Shopify Subscriptions app).
+  // Each product needs a "every 1 month" subscription plan; the SKU tells the payment webhook how many screens it gives.
+  const PLANS = [
+    { key: 'single', handle: cfg.singleHandle || 'signagegeeks-1-screen', name: 'Per screen', price: 15, screensEach: 1,
+      blurb: '$15 CAD per screen, every month. Pick how many screens.' },
+    { key: 'pack5', handle: cfg.packHandle || 'signagegeeks-5-screen-package', name: '5-screen package', price: 30, screensEach: 5,
+      blurb: '$30 CAD per month for 5 screens. Best value.' },
+  ];
+  const planQty = { single: 1, pack5: 1 };
+  async function buyPlan(plan, qty, btn) {
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Opening checkout…';
+    try {
+      const prod = await fetch(`/products/${plan.handle}.js`).then((r) => (r.ok ? r.json() : null));
+      if (!prod) throw new Error('This plan is not in the shop yet. Please try again later.');
+      const variant = prod.variants.find((v) => v.available) || prod.variants[0];
+      const groups = prod.selling_plan_groups || [];
+      const plans = groups.flatMap((g) => g.selling_plans || []);
+      const monthly = plans.find((sp) => /month/i.test(sp.name + ' ' + (sp.options || []).map((o) => o.value).join(' '))) || plans[0];
+      if (!monthly) throw new Error('Monthly billing is not set up for this plan yet. Please try again later.');
+      await fetch('/cart/clear.js', { method: 'POST' });
+      const add = await fetch('/cart/add.js', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: [{ id: variant.id, quantity: qty, selling_plan: monthly.id }] }) });
+      if (!add.ok) throw new Error((await add.json().catch(() => ({}))).description || 'Could not add the plan to the cart');
+      location.href = '/checkout?checkout[email]=' + encodeURIComponent(account.email);
+    } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = label; }
+  }
   function renderBilling() {
     const box = $('#billingBox'), banner = $('#planBanner');
     if (!account || !box) return;
     const a = account;
     const daysLeft = Math.max(0, Math.ceil((new Date(a.trial_ends_at) - Date.now()) / 86400000));
-    const buy = cfg.billingUrl ? `<a class="btn primary" href="${esc(cfg.billingUrl)}" target="_blank" rel="noopener">${a.status === 'active' ? 'Change number of screens' : 'Subscribe now'}</a>` : '<p class="muted">Subscriptions open soon.</p>';
     const lines = {
       owner: `<h3>Owner account</h3><p class="muted">Unlimited screens, free.</p>`,
       trial: `<h3>Free trial: ${daysLeft} day${daysLeft === 1 ? '' : 's'} left</h3><p class="muted">Trial ends ${fmtDate(a.trial_ends_at)}. Up to 2 screens and 300 MB during the trial.</p>`,
-      active: `<h3>Active: ${a.screens_paid} screen${a.screens_paid === 1 ? '' : 's'}</h3><p class="muted">Paid through ${fmtDate(a.paid_until)}. Renews automatically every month.</p>`,
+      active: `<h3>Active: ${a.screens_paid} screen${a.screens_paid === 1 ? '' : 's'}</h3><p class="muted">Paid through ${fmtDate(a.paid_until)}. Renews automatically every month until you cancel.</p>`,
       expired: `<h3>Subscription ended</h3><p class="muted">Your screens are paused. Subscribe to turn them back on. Your videos and playlists are kept.</p>`,
     }[a.status] || '';
+    const planCard = (p) => {
+      const q = planQty[p.key];
+      const screens = q * p.screensEach;
+      return `<div class="plan" data-plan="${p.key}">
+        <h4>${p.name}</h4>
+        <div class="plan-price"><b>$${p.price}</b> CAD <span class="muted">/ ${p.screensEach === 1 ? 'screen / ' : ''}month</span></div>
+        <p class="muted">${p.blurb}</p>
+        <div class="qty"><button class="icon-btn minus" ${q <= 1 ? 'disabled' : ''}>−</button><b>${q}</b><button class="icon-btn plus">+</button>
+          <span class="muted">${p.screensEach === 1 ? '' : q === 1 ? 'package' : 'packages'} = ${screens} screen${screens === 1 ? '' : 's'}</span></div>
+        <p class="plan-total">$${p.price * q} CAD every month</p>
+        <button class="btn primary buy">Buy now</button>
+      </div>`;
+    };
     box.innerHTML = `
-      <div class="card" style="max-width:640px">
+      <div class="card" style="max-width:720px">
         ${lines}
         <p>Screens: <b>${a.screens_used}</b> of ${a.status === 'owner' ? 'unlimited' : a.max_screens} · Storage: <b>${fmtSize(a.used_bytes)}</b> of ${fmtSize(a.quota_bytes)}</p>
         ${a.status === 'owner' ? '' : `
         <div class="pay-steps">
-          <p><b>How to subscribe</b></p>
-          <ol>
-            <li>Click the button below. Our shop opens.</li>
-            <li>Choose the <b>monthly subscription</b> and set the <b>quantity = number of screens</b>.</li>
-            <li>At checkout use this same email: <b>${esc(a.email)}</b></li>
-          </ol>
-          <p class="muted">Your account updates within a minute after payment. Each extra screen adds 1 GB of storage.</p>
-          ${buy}
+          ${a.status === 'active' ? `<p class="muted">Want a different plan? Cancel your current subscription first in <a href="/account" target="_blank" rel="noopener">your AttireGeeks account</a>, then buy the new one below.</p>` : ''}
+          <div class="plans">${PLANS.map(planCard).join('')}</div>
+          <p class="muted">💳 Billed automatically every month until you cancel. Cancel anytime in <a href="/account" target="_blank" rel="noopener">your AttireGeeks account</a> → Subscriptions; your screens keep working until the end of the month you paid for.</p>
+          <p class="muted">At checkout, use this same email: <b>${esc(a.email)}</b>. Your account updates within a minute after payment. Each screen adds 1 GB of storage.</p>
         </div>`}
       </div>`;
+    box.querySelectorAll('.plan').forEach((el) => {
+      const p = PLANS.find((x) => x.key === el.dataset.plan);
+      el.querySelector('.minus').onclick = () => { planQty[p.key] = Math.max(1, planQty[p.key] - 1); renderBilling(); };
+      el.querySelector('.plus').onclick = () => { planQty[p.key] = Math.min(50, planQty[p.key] + 1); renderBilling(); };
+      el.querySelector('.buy').onclick = (e) => buyPlan(p, planQty[p.key], e.target);
+    });
     const msg = a.status === 'trial' ? `Free trial: ${daysLeft} day${daysLeft === 1 ? '' : 's'} left. <a href="#billing" data-go="billing">Subscribe</a>`
       : a.status === 'expired' ? `Your subscription has ended and your screens are paused. <a href="#billing" data-go="billing">Renew now</a>` : '';
     banner.innerHTML = msg;
