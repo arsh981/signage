@@ -5,7 +5,8 @@
 // Monthly renewals from the Shopify Subscriptions app arrive as new paid orders, so each one extends the account another month.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const SECRET = Deno.env.get("SHOPIFY_WEBHOOK_SECRET") ?? "";
+// The live project stores the signing secret as "Subs"; SHOPIFY_WEBHOOK_SECRET is used if set.
+const SECRET = Deno.env.get("SHOPIFY_WEBHOOK_SECRET") ?? Deno.env.get("Subs") ?? "";
 const SKU = (Deno.env.get("SIGNAGE_SKU") ?? "SIGNAGEGEEKS-SCREEN").toUpperCase();
 const PACK_SKU = (Deno.env.get("SIGNAGE_PACK_SKU") ?? "SIGNAGEGEEKS-5PACK").toUpperCase();
 const SCREENS_PER_SKU: Record<string, number> = { [SKU]: 1, [PACK_SKU]: 5 };
