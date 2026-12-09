@@ -114,3 +114,12 @@ main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 60px; }
 .plan .qty { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
 .plan .plan-total { font-weight: 600; }
 .plan .buy { margin-top: 4px; justify-content: center; }
+.cust-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cust-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.cust-table td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.cust-table .nowrap { white-space: nowrap; text-align: right; }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 99px; background: var(--panel2); font-size: 12px; }
+.pill.ok { background: rgba(46, 204, 113, .18); color: #4ade80; }
+.pill.bad { background: rgba(239, 68, 68, .18); color: #f87171; }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.copybox { background: var(--panel2); border-radius: 8px; padding: 12px; font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.7; user-select: all; }

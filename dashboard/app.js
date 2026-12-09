@@ -32,8 +32,9 @@
         <button data-tab="videos" class="tab">Media</button>
         <button data-tab="playlists" class="tab">Playlists</button>
         <button data-tab="billing" class="tab">Billing</button>
+        <button data-tab="customers" class="tab hidden" id="custTab">Customers</button>
       </nav>
-      <button id="logout" class="btn ghost small">Sign out</button>
+      <span><button id="pwBtn" class="btn ghost small">Password</button> <button id="logout" class="btn ghost small">Sign out</button></span>
     </header>
     <main>
       <div id="planBanner" class="plan-banner hidden"></div>
@@ -67,6 +68,14 @@
           <button class="btn primary" id="addPlaylistBtn">+ New playlist</button>
         </div>
         <div id="playlistsList"></div>
+      </section>
+      <section id="tab-customers" class="tabpane hidden">
+        <div class="pane-head">
+          <div><h2>Customers</h2>
+          <p class="muted">Only you see this. Add a business by hand, choose how many screens and until when. No payment needed.</p></div>
+          <button class="btn primary" id="addCustBtn">+ Add customer</button>
+        </div>
+        <div id="custList"></div>
       </section>
       <section id="tab-billing" class="tabpane hidden">
         <div class="pane-head"><div><h2>Billing</h2>
@@ -219,6 +228,7 @@
   let account = null;
   async function loadAccount() {
     account = check(await sb.rpc('my_account'));
+    $('#custTab').classList.toggle('hidden', !(account && account.status === 'owner'));
     renderBilling();
   }
   async function refresh() {
@@ -495,6 +505,92 @@
     banner.classList.toggle('bad', a.status === 'expired');
     banner.querySelectorAll('[data-go]').forEach((l) => (l.onclick = (e) => { e.preventDefault(); document.querySelector('.tab[data-tab="billing"]').click(); }));
   }
+
+  // ---------- customers (owner only) ----------
+  let customers = [];
+  const dayStr = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
+  const endOfDay = (v) => new Date(v + 'T23:59:59').toISOString();
+  const plusMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
+  const tempPw = () => { const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint32Array(10)); return [...r].map((n) => a[n % a.length]).join(''); };
+  async function callAdmin(body) {
+    const { data, error } = await sb.functions.invoke('admin-users', { body });
+    if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} throw new Error(m); }
+    return data;
+  }
+  async function loadCustomers() {
+    if (!account || account.status !== 'owner') return;
+    customers = check(await sb.rpc('admin_accounts')) || [];
+    renderCustomers();
+  }
+  const statusText = (c) => c.pending ? 'Login not created yet' : ({ owner: 'Owner', active: 'Active', trial: 'Free trial', expired: 'Ended' }[c.status] || c.status);
+  function renderCustomers() {
+    const el = $('#custList');
+    const list = customers.filter((c) => !c.is_owner);
+    if (!list.length) { el.innerHTML = '<div class="empty">No customers yet. Click “Add customer”.</div>'; return; }
+    el.innerHTML = `<div class="card" style="overflow-x:auto"><table class="cust-table"><thead><tr>
+        <th>Business</th><th>Email</th><th>Status</th><th>Screens</th><th>Storage</th><th>Active until</th><th></th></tr></thead><tbody>` +
+      list.map((c, i) => `<tr data-i="${i}">
+        <td>${esc(c.business_name || '—')}</td><td>${esc(c.email)}</td>
+        <td><span class="pill ${c.status === 'active' ? 'ok' : c.status === 'expired' ? 'bad' : ''}">${statusText(c)}</span>${c.last_order === 'manual' ? ' <span class="muted">(manual)</span>' : ''}</td>
+        <td>${c.pending ? c.screens_paid : `${c.screens_used} of ${c.max_screens}`}</td>
+        <td>${c.pending ? (c.quota_gb ? c.quota_gb + ' GB' : 'default') : `${fmtSize(c.used_bytes)} of ${fmtSize(c.quota_bytes || 0)}`}</td>
+        <td>${c.paid_until ? fmtDate(c.paid_until) : c.status === 'trial' ? 'trial to ' + fmtDate(c.trial_ends_at) : '—'}</td>
+        <td class="nowrap"><button class="btn small edit">Edit plan</button>
+          ${c.pending ? '<button class="btn small ghost danger unpend">Remove</button>' : '<button class="btn small ghost pw">New password</button>'}</td></tr>`).join('') +
+      '</tbody></table></div>';
+    el.querySelectorAll('tr[data-i]').forEach((tr) => {
+      const c = list[+tr.dataset.i];
+      tr.querySelector('.edit').onclick = () => planModal(c);
+      const un = tr.querySelector('.unpend');
+      if (un) un.onclick = () => modal('Remove?', `<p class="muted">The saved plan for ${esc(c.email)} will be removed.</p>`, async () => { check(await sb.rpc('admin_remove_pending', { p_email: c.email })); loadCustomers(); }, 'Remove');
+      const pw = tr.querySelector('.pw');
+      if (pw) pw.onclick = () => modal(`New password for ${c.email}`,
+        `<p class="muted">Give this password to the customer. They can change it after signing in (Password button at the top).</p>
+         <label class="field">Temporary password</label><input id="m_pw" value="${tempPw()}">`,
+        async () => { await callAdmin({ action: 'reset_password', email: c.email, password: $('#m_pw').value }); toast('Password changed'); }, 'Set password');
+    });
+  }
+  function planModal(c) {
+    const isNew = !c;
+    const until = c && c.paid_until && new Date(c.paid_until) > new Date() ? new Date(c.paid_until) : plusMonths(new Date(), 1);
+    modal(isNew ? 'Add customer' : `Plan for ${c.business_name || c.email}`, `
+      ${isNew ? `<label class="field">Business name</label><input id="m_biz" placeholder="e.g. Great Choice Meats">
+      <label class="field">Their email (they sign in with this)</label><input id="m_email" type="email" placeholder="owner@business.com">
+      <label class="field">Temporary password (give it to them)</label><input id="m_pw" value="${tempPw()}">` : ''}
+      <label class="field">Number of screens</label><input id="m_scr" type="number" min="0" max="1000" value="${c ? c.screens_paid : 1}">
+      <label class="field">Active until</label><input id="m_until" type="date" value="${dayStr(until)}">
+      <div class="quick">${[1, 3, 6, 12].map((m) => `<button type="button" class="btn small ghost" data-m="${m}">+${m} month${m > 1 ? 's' : ''}</button>`).join(' ')}
+        <button type="button" class="btn small ghost danger" data-stop="1">End today</button></div>
+      <label class="field">Storage in GB (leave empty for 1 GB per screen)</label><input id="m_gb" type="number" min="0.5" step="0.5" value="${c && c.quota_gb ? c.quota_gb : ''}">`,
+      async () => {
+        const email = isNew ? $('#m_email').value.trim() : c.email;
+        const pwd = isNew ? $('#m_pw').value : '';
+        const biz = isNew ? $('#m_biz').value : (c.business_name || '');
+        const screens = parseInt($('#m_scr').value, 10);
+        const gb = $('#m_gb').value ? Number($('#m_gb').value) : null;
+        if (!$('#m_until').value) throw new Error('Choose an end date');
+        if (isNew && pwd.length < 8) throw new Error('Temporary password needs 8+ characters');
+        check(await sb.rpc('admin_set_plan', { p_email: email, p_business: biz, p_screens: screens, p_until: endOfDay($('#m_until').value), p_quota_gb: gb }));
+        if (isNew) {
+          const r = await callAdmin({ action: 'create', email, password: pwd, business_name: biz });
+          loadCustomers();
+          if (r && r.existed) { toast('Plan saved. They already had a login, so their password was not changed.'); return; }
+          setTimeout(() => modal('Customer added', `<p>Send them these details:</p>
+            <p class="copybox">Sign in: https://attiregeeks.com/pages/signage-dashboard<br>Email: ${esc(email.toLowerCase())}<br>Password: ${esc(pwd)}</p>
+            <p class="muted">They can change the password after signing in.</p>`, async () => {}, 'Done'), 50);
+        } else { toast('Plan saved'); loadCustomers(); }
+      }, isNew ? 'Add customer' : 'Save');
+    document.querySelectorAll('#modalBody .quick [data-m]').forEach((b) => (b.onclick = () => {
+      const base = new Date($('#m_until').value + 'T12:00:00'); $('#m_until').value = dayStr(plusMonths(base, +b.dataset.m)); }));
+    document.querySelector('#modalBody .quick [data-stop]').onclick = () => { $('#m_until').value = dayStr(new Date(Date.now() - 86400000)); };
+  }
+  $('#addCustBtn').onclick = () => planModal(null);
+  document.querySelector('.tab[data-tab="customers"]').addEventListener('click', () => loadCustomers().catch((e) => toast(e.message)));
+
+  $('#pwBtn').onclick = () => modal('Change your password', '<input id="m_pw" type="password" placeholder="New password (8+ characters)" minlength="8" autocomplete="new-password">', async () => {
+    const pw = $('#m_pw').value; if (pw.length < 8) throw new Error('Use at least 8 characters');
+    check(await sb.auth.updateUser({ password: pw })); toast('Password updated');
+  }, 'Save password');
 
   // ---------- actions ----------
   $('#addScreenBtn').onclick = () => modal('Add screen', `
