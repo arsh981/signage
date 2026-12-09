@@ -67,3 +67,4 @@
 #sg-landing section[id], #sg-landing #sg-top { scroll-margin-top:80px; }
 @media (max-width:700px){ #sg-landing .sg-links { display:none; } #sg-landing .sg-brand { font-size:16px; } }
 #sg-landing .sg-note { font-weight:700; color:var(--ink); }
+#sg-landing .sg-card p b { display:inline; font-size:inherit; margin:0; color:var(--ink); }
