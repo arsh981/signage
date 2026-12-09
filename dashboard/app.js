@@ -422,9 +422,9 @@
   // Plans sold as monthly subscriptions in the AttireGeeks Shopify store (Shopify Subscriptions app).
   // Each product needs a "every 1 month" subscription plan; the SKU tells the payment webhook how many screens it gives.
   const PLANS = [
-    { key: 'single', handle: cfg.singleHandle || 'signagegeeks-1-screen', name: 'Per screen', price: 15, screensEach: 1,
+    { key: 'single', handle: cfg.singleHandle || 'signagegeeks-1-screen-monthly', name: 'Per screen', price: 15, screensEach: 1,
       blurb: '$15 CAD per screen, every month. Pick how many screens.' },
-    { key: 'pack5', handle: cfg.packHandle || 'signagegeeks-5-screen-package', name: '5-screen package', price: 30, screensEach: 5,
+    { key: 'pack5', handle: cfg.packHandle || 'signagegeeks-5-screen-package-monthly', name: '5-screen package', price: 30, screensEach: 5,
       blurb: '$30 CAD per month for 5 screens. Best value.' },
   ];
   const planQty = { single: 1, pack5: 1 };
