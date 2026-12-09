@@ -39,12 +39,14 @@
     <h2>Simple pricing</h2>
     <div class="sg-price">
       <div class="sg-amt">$15 <span>CAD / screen / month</span></div>
+      <div class="sg-amt">$30 <span>CAD / month for 5 screens</span></div>
       <ul>
         <li>Unlimited videos, images &amp; playlists</li>
         <li>1 GB storage per screen</li>
         <li>Offline playback &amp; auto-start</li>
         <li>Online status for every screen</li>
         <li>7-day free trial (up to 2 screens)</li>
+        <li>Billed monthly until you cancel</li>
       </ul>
       <a class="sg-cta" href="${dash}#signup">Start free trial</a>
     </div>

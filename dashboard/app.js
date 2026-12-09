@@ -70,7 +70,7 @@
       </section>
       <section id="tab-billing" class="tabpane hidden">
         <div class="pane-head"><div><h2>Billing</h2>
-          <p class="muted">$15 CAD per screen per month. Cancel anytime.</p></div></div>
+          <p class="muted">$15 CAD per screen per month, or $30 CAD per month for 5 screens. Renews monthly, cancel anytime.</p></div></div>
         <div id="billingBox"></div>
       </section>
     </main>
@@ -161,7 +161,7 @@
     signupMode = on;
     $('#bizName').classList.toggle('hidden', !on);
     $('#bizName').required = on;
-    $('#loginSub').textContent = on ? '7 days free, then $15 CAD per screen per month' : 'Sign in to manage your screens';
+    $('#loginSub').textContent = on ? '7 days free, then $15 CAD per screen per month, or 5 screens for $30' : 'Sign in to manage your screens';
     $('#loginBtn').textContent = on ? 'Start free trial' : 'Sign in';
     $('#toggleSignup').textContent = on ? 'Already have an account? Sign in' : 'New here? Start a 7-day free trial';
     $('#password').autocomplete = on ? 'new-password' : 'current-password';
