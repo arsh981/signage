@@ -3,6 +3,7 @@
 (() => {
   const cfg = window.SIGNAGE_CONFIG || {};
   const MAX_MB = 50; // Supabase free plan upload limit per file
+  const LOGO = (cfg.assetBase || 'https://arsh981.github.io/signage/dashboard/') + 'logo-white.png';
   const ONLINE_MS = 90 * 1000;
 
   // ---------- page skeleton ----------
@@ -10,25 +11,32 @@
   document.body.innerHTML = `
   <section id="login" class="login hidden">
     <form id="loginForm" class="card login-card">
-      <h1>Signage<span>Geeks</span></h1>
-      <p class="muted">Sign in to manage your screens</p>
+      <img class="login-logo" src="${LOGO}" alt="SignageGeeks">
+      <p class="muted" id="loginSub">Sign in to manage your screens</p>
+      <input id="bizName" type="text" placeholder="Business name" autocomplete="organization" class="hidden">
       <input id="email" type="email" placeholder="Email" autocomplete="username" required>
-      <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
-      <button class="btn primary" type="submit">Sign in</button>
+      <input id="password" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" minlength="8" required>
+      <button class="btn primary" type="submit" id="loginBtn">Sign in</button>
       <p id="loginError" class="error"></p>
+      <p class="muted small-links">
+        <a href="#" id="toggleSignup">New here? Start a 7-day free trial</a><br>
+        <a href="#" id="forgotLink">Forgot password?</a>
+      </p>
     </form>
   </section>
   <div id="app" class="hidden">
     <header class="topbar">
-      <div class="brand">Signage<span>Geeks</span></div>
+      <img class="brand-logo" src="${LOGO}" alt="SignageGeeks">
       <nav class="tabs">
         <button data-tab="screens" class="tab active">Screens</button>
-        <button data-tab="videos" class="tab">Videos</button>
+        <button data-tab="videos" class="tab">Media</button>
         <button data-tab="playlists" class="tab">Playlists</button>
+        <button data-tab="billing" class="tab">Billing</button>
       </nav>
       <button id="logout" class="btn ghost small">Sign out</button>
     </header>
     <main>
+      <div id="planBanner" class="plan-banner hidden"></div>
       <section id="tab-screens" class="tabpane">
         <div class="pane-head">
           <div><h2>Screens</h2>
@@ -39,13 +47,14 @@
       </section>
       <section id="tab-videos" class="tabpane hidden">
         <div class="pane-head">
-          <div><h2>Videos</h2>
-          <p class="muted">MP4 works best (1080p). Up to ${MAX_MB} MB per video. Canva: Share → Download → MP4.</p></div>
-          <label class="btn primary">+ Upload videos
-            <input id="fileInput" type="file" accept="video/*,.mp4,.mov,.m4v,.webm" multiple hidden>
+          <div><h2>Media</h2>
+          <p class="muted">Videos (MP4, 1080p) and images (JPG, PNG). Up to ${MAX_MB} MB each. Canva: Share → Download → MP4 or PNG.</p>
+          <p class="muted" id="storageLine"></p></div>
+          <label class="btn primary">+ Upload
+            <input id="fileInput" type="file" accept="video/*,image/*,.mp4,.mov,.m4v,.webm,.jpg,.jpeg,.png,.webp" multiple hidden>
           </label>
         </div>
-        <div id="dropzone" class="dropzone">Drag video files here to upload</div>
+        <div id="dropzone" class="dropzone">Drag videos or images here to upload</div>
         <div id="uploads"></div>
         <div id="videosList" class="grid"></div>
       </section>
@@ -56,6 +65,11 @@
           <button class="btn primary" id="addPlaylistBtn">+ New playlist</button>
         </div>
         <div id="playlistsList"></div>
+      </section>
+      <section id="tab-billing" class="tabpane hidden">
+        <div class="pane-head"><div><h2>Billing</h2>
+          <p class="muted">$15 CAD per screen per month. Cancel anytime.</p></div></div>
+        <div id="billingBox"></div>
       </section>
     </main>
   </div>
@@ -121,16 +135,57 @@
     state.playlists.map((p) => `<option value="${p.id}" ${p.id === selected ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
 
   // ---------- auth ----------
+  let signupMode = false;
+  const pageUrl = location.origin + location.pathname;
   function showLogin() { $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
+  function setSignup(on) {
+    signupMode = on;
+    $('#bizName').classList.toggle('hidden', !on);
+    $('#bizName').required = on;
+    $('#loginSub').textContent = on ? '7 days free, then $15 CAD per screen per month' : 'Sign in to manage your screens';
+    $('#loginBtn').textContent = on ? 'Start free trial' : 'Sign in';
+    $('#toggleSignup').textContent = on ? 'Already have an account? Sign in' : 'New here? Start a 7-day free trial';
+    $('#password').autocomplete = on ? 'new-password' : 'current-password';
+    $('#loginError').textContent = '';
+  }
+  $('#toggleSignup').onclick = (e) => { e.preventDefault(); setSignup(!signupMode); };
+  $('#forgotLink').onclick = async (e) => {
+    e.preventDefault();
+    const email = $('#email').value.trim();
+    if (!email) { $('#loginError').textContent = 'Type your email above first, then click “Forgot password?” again.'; return; }
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: pageUrl });
+    $('#loginError').textContent = error ? error.message : 'Check your email for a link to set a new password.';
+  };
   $('#loginForm').onsubmit = async (e) => {
     e.preventDefault();
     $('#loginError').textContent = '';
-    const { error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#password').value });
-    if (error) { $('#loginError').textContent = error.message === 'Invalid login credentials' ? 'Wrong email or password' : error.message; return; }
+    const email = $('#email').value.trim(), password = $('#password').value;
+    if (signupMode) {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: pageUrl, data: { business_name: $('#bizName').value.trim() } } });
+      if (error) { $('#loginError').textContent = error.message; return; }
+      if (!data.session) { $('#loginError').textContent = 'Almost done! Check your email and click the confirmation link, then sign in here.'; setSignup(false); return; }
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        $('#loginError').textContent = error.message === 'Invalid login credentials' ? 'Wrong email or password'
+          : /confirm/i.test(error.message) ? 'Please confirm your email first (check your inbox).' : error.message;
+        return;
+      }
+    }
     $('#password').value = '';
     boot();
   };
   $('#logout').onclick = async () => { await sb.auth.signOut(); showLogin(); };
+  sb.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      modal('Set a new password', '<input id="m_pw" type="password" placeholder="New password (8+ characters)" minlength="8">', async () => {
+        const pw = $('#m_pw').value;
+        if (pw.length < 8) throw new Error('Use at least 8 characters');
+        check(await sb.auth.updateUser({ password: pw }));
+        toast('Password updated'); boot();
+      }, 'Save password');
+    }
+  });
 
   document.querySelectorAll('.tab').forEach((b) => (b.onclick = () => {
     document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === b));
@@ -142,7 +197,13 @@
   async function loadScreens() {
     state.screens = check(await sb.from('screens').select('id,name,playlist_id,muted,model,app_version,last_seen,paired_at').order('paired_at'));
   }
+  let account = null;
+  async function loadAccount() {
+    account = check(await sb.rpc('my_account'));
+    renderBilling();
+  }
   async function refresh() {
+    await loadAccount().catch(() => {});
     const [v, p] = await Promise.all([
       sb.from('videos').select('*').order('created_at', { ascending: false }),
       sb.from('playlists').select('*').order('created_at'),
@@ -151,7 +212,7 @@
     await loadScreens();
     render();
   }
-  const render = () => { renderScreens(); renderVideos(); renderPlaylists(); };
+  const render = () => { renderScreens(); renderVideos(); renderPlaylists(); renderBilling(); };
   const isOnline = (s) => s.last_seen && Date.now() - new Date(s.last_seen).getTime() < ONLINE_MS;
 
   function renderScreens() {
@@ -185,15 +246,17 @@
 
   function renderVideos() {
     const el = $('#videosList');
-    if (!state.videos.length) { el.innerHTML = '<div class="empty">No videos yet. Upload your first one.</div>'; return; }
+    if (account) $('#storageLine').textContent = `Storage used: ${fmtSize(account.used_bytes)} of ${fmtSize(account.quota_bytes)}`;
+    if (!state.videos.length) { el.innerHTML = '<div class="empty">No media yet. Upload your first video or image.</div>'; return; }
     el.innerHTML = state.videos.map((v) => `
       <div class="card video-card" data-id="${v.id}">
-        <video src="${esc(v.url)}#t=0.5" preload="metadata" muted controls></video>
+        ${v.kind === 'image' ? `<img src="${esc(v.url)}" alt="" loading="lazy">` : `<video src="${esc(v.url)}#t=0.5" preload="metadata" muted controls></video>`}
         <div class="body">
-          <div class="name">${esc(v.name)}</div>
-          <div class="muted" style="font-size:12px">${fmtSize(v.size)}${v.duration ? ' · ' + fmtDur(v.duration) : ''}</div>
+          <div class="name">${v.kind === 'image' ? '🖼 ' : '🎬 '}${esc(v.name)}</div>
+          <div class="muted" style="font-size:12px">${fmtSize(v.size)}${v.kind === 'image' ? ' · shows for ' + (v.duration || 10) + ' s' : (v.duration ? ' · ' + fmtDur(v.duration) : '')}</div>
           <div class="actions">
             <button class="btn small rename">Rename</button>
+            ${v.kind === 'image' ? '<button class="btn small secs">Seconds</button>' : ''}
             <button class="btn small ghost danger remove">Delete</button>
           </div>
         </div>
@@ -201,11 +264,18 @@
     el.querySelectorAll('.video-card').forEach((card) => {
       const id = card.dataset.id;
       const v = state.videos.find((x) => x.id === id);
-      card.querySelector('.rename').onclick = () => modal('Rename video', `<input id="m_name" value="${esc(v.name)}">`,
+      card.querySelector('.rename').onclick = () => modal('Rename', `<input id="m_name" value="${esc(v.name)}">`,
         async () => { check(await sb.from('videos').update({ name: $('#m_name').value.trim() || v.name }).eq('id', id)); refresh(); });
+      const secs = card.querySelector('.secs');
+      if (secs) secs.onclick = () => modal('How long should this image show?', `<label class="field">Seconds on screen</label><input id="m_secs" type="number" min="2" max="3600" value="${v.duration || 10}">`,
+        async () => {
+          const n = Math.round(Number($('#m_secs').value));
+          if (!(n >= 2 && n <= 3600)) throw new Error('Choose between 2 and 3600 seconds');
+          check(await sb.from('videos').update({ duration: n }).eq('id', id)); refresh();
+        });
       card.querySelector('.remove').onclick = () => {
         const used = state.playlists.filter((p) => (p.items || []).includes(id)).map((p) => p.name);
-        modal('Delete video?', `<p class="muted">“${esc(v.name)}” will be deleted for good${used.length ? ' and removed from: ' + esc(used.join(', ')) : ''}.</p>`,
+        modal('Delete?', `<p class="muted">“${esc(v.name)}” will be deleted for good${used.length ? ' and removed from: ' + esc(used.join(', ')) : ''}.</p>`,
           async () => {
             check(await sb.from('videos').delete().eq('id', id));
             await sb.storage.from('videos').remove([v.path]);
@@ -229,12 +299,12 @@
         <div class="used">${used.length ? 'Playing on: ' + esc(used.join(', ')) : 'Not on any screen yet'}${total ? ' · loop length ' + fmtDur(total) : ''}</div>
         <ul class="pl-items">${d.items.map((id, i) => {
           const v = state.videos.find((x) => x.id === id);
-          return `<li><span class="num">${i + 1}</span><span class="title">${esc(v ? v.name : '(deleted)')}</span>
+          return `<li><span class="num">${i + 1}</span><span class="title">${v ? (v.kind === 'image' ? '🖼 ' : '🎬 ') + esc(v.name) + (v.kind === 'image' ? ` <span class="muted">(${v.duration || 10} s)</span>` : '') : '(deleted)'}</span>
             <button class="icon-btn up" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="Move up">▲</button>
             <button class="icon-btn down" data-i="${i}" ${i === d.items.length - 1 ? 'disabled' : ''} title="Move down">▼</button>
             <button class="icon-btn del" data-i="${i}" title="Remove">✕</button></li>`;
         }).join('') || '<li class="muted">No videos in this playlist yet</li>'}</ul>
-        <div class="pl-add"><select class="add-select"><option value="">Add a video…</option>${state.videos.map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}</select></div>
+        <div class="pl-add"><select class="add-select"><option value="">Add a video or image…</option>${state.videos.map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}</select></div>
         <div class="pl-footer">
           <button class="btn small ghost danger remove">Delete playlist</button>
           <span>${dirty ? '<span class="dirty">Unsaved changes</span> <button class="btn small ghost discard">Discard</button> ' : ''}
@@ -264,6 +334,44 @@
       card.querySelector('.remove').onclick = () => modal('Delete playlist?', `<p class="muted">“${esc(p.name)}” will be deleted. Screens playing it will go blank until you choose another playlist. Your videos are kept.</p>`,
         async () => { check(await sb.from('playlists').delete().eq('id', id)); delete drafts[id]; refresh(); }, 'Delete');
     });
+  }
+
+  // ---------- billing ----------
+  const fmtDate = (d) => d ? new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+  function renderBilling() {
+    const box = $('#billingBox'), banner = $('#planBanner');
+    if (!account || !box) return;
+    const a = account;
+    const daysLeft = Math.max(0, Math.ceil((new Date(a.trial_ends_at) - Date.now()) / 86400000));
+    const buy = cfg.billingUrl ? `<a class="btn primary" href="${esc(cfg.billingUrl)}" target="_blank" rel="noopener">${a.status === 'active' ? 'Change number of screens' : 'Subscribe now'}</a>` : '<p class="muted">Subscriptions open soon.</p>';
+    const lines = {
+      owner: `<h3>Owner account</h3><p class="muted">Unlimited screens, free.</p>`,
+      trial: `<h3>Free trial: ${daysLeft} day${daysLeft === 1 ? '' : 's'} left</h3><p class="muted">Trial ends ${fmtDate(a.trial_ends_at)}. Up to 2 screens and 300 MB during the trial.</p>`,
+      active: `<h3>Active: ${a.screens_paid} screen${a.screens_paid === 1 ? '' : 's'}</h3><p class="muted">Paid through ${fmtDate(a.paid_until)}. Renews automatically every month.</p>`,
+      expired: `<h3>Subscription ended</h3><p class="muted">Your screens are paused. Subscribe to turn them back on. Your videos and playlists are kept.</p>`,
+    }[a.status] || '';
+    box.innerHTML = `
+      <div class="card" style="max-width:640px">
+        ${lines}
+        <p>Screens: <b>${a.screens_used}</b> of ${a.status === 'owner' ? 'unlimited' : a.max_screens} · Storage: <b>${fmtSize(a.used_bytes)}</b> of ${fmtSize(a.quota_bytes)}</p>
+        ${a.status === 'owner' ? '' : `
+        <div class="pay-steps">
+          <p><b>How to subscribe</b></p>
+          <ol>
+            <li>Click the button below. Our shop opens.</li>
+            <li>Choose the <b>monthly subscription</b> and set the <b>quantity = number of screens</b>.</li>
+            <li>At checkout use this same email: <b>${esc(a.email)}</b></li>
+          </ol>
+          <p class="muted">Your account updates within a minute after payment. Each extra screen adds 1 GB of storage.</p>
+          ${buy}
+        </div>`}
+      </div>`;
+    const msg = a.status === 'trial' ? `Free trial: ${daysLeft} day${daysLeft === 1 ? '' : 's'} left. <a href="#billing" data-go="billing">Subscribe</a>`
+      : a.status === 'expired' ? `Your subscription has ended and your screens are paused. <a href="#billing" data-go="billing">Renew now</a>` : '';
+    banner.innerHTML = msg;
+    banner.classList.toggle('hidden', !msg);
+    banner.classList.toggle('bad', a.status === 'expired');
+    banner.querySelectorAll('[data-go]').forEach((l) => (l.onclick = (e) => { e.preventDefault(); document.querySelector('.tab[data-tab="billing"]').click(); }));
   }
 
   // ---------- actions ----------
@@ -296,18 +404,23 @@
     row.innerHTML = `<span class="label">${esc(file.name)}</span><div class="bar"><div></div></div><span class="pct">0%</span>`;
     $('#uploads').appendChild(row);
     const finish = (msg, ok) => { row.querySelector('.pct').textContent = msg; setTimeout(() => row.remove(), ok ? 1500 : 9000); };
+    const isImage = /^image\//.test(file.type) || /\.(jpe?g|png|webp|gif)$/i.test(file.name);
+    const isVideo = /^video\//.test(file.type) || /\.(mp4|mov|m4v|webm)$/i.test(file.name);
+    if (!isImage && !isVideo) return finish('Only videos and images can be uploaded', false);
     if (file.size > MAX_MB * 1024 * 1024) return finish(`Too big (${fmtSize(file.size)}). Max ${MAX_MB} MB. Export smaller from Canva (1080p).`, false);
-    const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
-    const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const duration = await getDuration(file);
+    if (account && account.used_bytes + file.size > account.quota_bytes) return finish('Not enough storage on your plan. Delete old media or add screens in Billing.', false);
+    if (account && !account.active) return finish('Your trial has ended. Subscribe in the Billing tab.', false);
+    const ext = (file.name.split('.').pop() || (isImage ? 'jpg' : 'mp4')).toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { showLogin(); return; }
+    const path = `${session.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const duration = isImage ? 10 : await getDuration(file);
     const ok = await new Promise((resolve) => {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', `${cfg.supabaseUrl}/storage/v1/object/videos/${path}`);
       xhr.setRequestHeader('Authorization', 'Bearer ' + session.access_token);
       xhr.setRequestHeader('apikey', cfg.supabaseAnonKey);
-      xhr.setRequestHeader('Content-Type', file.type || 'video/mp4');
+      xhr.setRequestHeader('Content-Type', file.type || (isImage ? 'image/jpeg' : 'video/mp4'));
       xhr.setRequestHeader('x-upsert', 'false');
       xhr.upload.onprogress = (e) => {
         if (!e.lengthComputable) return;
@@ -326,9 +439,13 @@
     if (!ok) return;
     const url = sb.storage.from('videos').getPublicUrl(path).data.publicUrl;
     try {
-      check(await sb.from('videos').insert({ name: file.name.replace(/\.[^.]+$/, '').slice(0, 120), path, url, ext, size: file.size, duration: duration || null }));
+      check(await sb.from('videos').insert({ name: file.name.replace(/\.[^.]+$/, '').slice(0, 120), path, url, ext, size: file.size, duration: duration || null, kind: isImage ? 'image' : 'video' }));
       finish('Done', true);
-    } catch (e) { finish(e.message, false); }
+      await loadAccount().catch(() => {});
+    } catch (e) {
+      await sb.storage.from('videos').remove([path]);
+      finish(/row-level security/.test(e.message) ? 'Not enough storage on your plan, or your trial has ended.' : e.message, false);
+    }
   }
   async function uploadFiles(files) { for (const f of files) await uploadFile(f); refresh(); }
   $('#fileInput').onchange = (e) => { uploadFiles([...e.target.files]); e.target.value = ''; };

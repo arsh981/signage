@@ -11,8 +11,8 @@ android {
         applicationId = "com.attiregeeks.signage"
         minSdk = 21
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "3.0"
         // SignageGeeks cloud (Supabase). The anon key is public by design; security is in the database rules.
         val supabaseUrl = (project.findProperty("signage.supabaseUrl") as String?) ?: ""
         val supabaseKey = (project.findProperty("signage.supabaseAnonKey") as String?) ?: ""

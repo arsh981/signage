@@ -42,7 +42,11 @@ class Prefs(ctx: Context) {
 }
 
 /** One video in the playlist, as sent by the server. */
-data class VideoInfo(val id: String, val ext: String, val size: Long, val url: String)
+/** One item in the playlist: a video, or an image shown for [seconds]. */
+data class VideoInfo(
+    val id: String, val ext: String, val size: Long, val url: String,
+    val isImage: Boolean = false, val seconds: Int = 10,
+)
 
 /** Talks to the signage server. All calls block, so run them off the main thread. */
 class Api(base: String, private val appVersion: String, private val anonKey: String? = null) {

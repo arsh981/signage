@@ -3,6 +3,8 @@ package com.attiregeeks.signage
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
@@ -26,6 +28,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.media3.common.MediaItem
@@ -59,6 +62,7 @@ class MainActivity : Activity() {
     private lateinit var prefs: Prefs
     private lateinit var cache: MediaCache
     private lateinit var playerView: PlayerView
+    private lateinit var imageView: ImageView
     private lateinit var message: TextView
     private var player: ExoPlayer? = null
 
@@ -69,6 +73,13 @@ class MainActivity : Activity() {
 
     /** Version of the playlist on screen; null while nothing is playing (unpaired, starting up). */
     private var playingVersion: String? = null
+    /** What is on screen: videos and images in order. */
+    private class Slide(val file: File, val isImage: Boolean, val seconds: Int)
+    private var slides: List<Slide> = emptyList()
+    private var slideIndex = 0
+    private var slidesMuted = false
+    private val nextSlide = Runnable { showSlide(slideIndex + 1) }
+
     private var okPresses = 0
     private var lastOkPress = 0L
 
@@ -110,7 +121,13 @@ class MainActivity : Activity() {
         touchLayer.isLongClickable = true
         touchLayer.setOnLongClickListener { showMenu(); true }
 
+        imageView = ImageView(this)
+        imageView.scaleType = ImageView.ScaleType.FIT_CENTER
+        imageView.setBackgroundColor(Color.BLACK)
+        imageView.visibility = View.GONE
+
         root.addView(playerView, FrameLayout.LayoutParams(match, match))
+        root.addView(imageView, FrameLayout.LayoutParams(match, match))
         root.addView(message, FrameLayout.LayoutParams(match, match))
         root.addView(touchLayer, FrameLayout.LayoutParams(match, match))
         setContentView(root)
@@ -305,6 +322,17 @@ class MainActivity : Activity() {
             main.post { showPairing(code) }
             return
         }
+        if (cfg.optBoolean("blocked")) {
+            prefs.lastConfig = null
+            val msg = cfg.optString("message").ifBlank { "This screen's subscription has ended." }
+            main.post {
+                if (running) {
+                    stopPlayback()
+                    showMessage(msg)
+                }
+            }
+            return
+        }
         downloadAndApply(api, null, cfg)
     }
 
@@ -438,7 +466,9 @@ class MainActivity : Activity() {
             val id = o.optString("id")
             val ext = o.optString("ext")
             if (!safe.matches(id) || !safe.matches(ext)) continue
-            list.add(VideoInfo(id, ext, o.optLong("size"), o.optString("url")))
+            val isImage = o.optString("kind") == "image"
+            val secs = o.optInt("duration", 10).coerceIn(2, 3600)
+            list.add(VideoInfo(id, ext, o.optLong("size"), o.optString("url"), isImage, secs))
         }
         return list
     }
@@ -455,7 +485,8 @@ class MainActivity : Activity() {
         // A cached start uses a different marker so the first fresh sync always refreshes it.
         val version = (if (fromCache) "cache:" else "") + playlist.optString("version")
         val items = parseItems(cfg)
-        val files = items.filter { cache.has(it) }.map { cache.fileFor(it) }
+        val ready = items.filter { cache.has(it) }
+        val files = ready.map { cache.fileFor(it) }
 
         if (files.isEmpty()) {
             stopPlayback()
@@ -468,47 +499,98 @@ class MainActivity : Activity() {
             )
             return
         }
-        if (version == playingVersion && player != null) return
+        if (version == playingVersion && slides.isNotEmpty()) return
 
         playingVersion = version
-        play(files, muted)
+        play(ready.map { Slide(cache.fileFor(it), it.isImage, it.seconds) }, muted)
         if (!fromCache) cache.cleanup(items.map { cache.fileFor(it).name }.toSet())
     }
 
-    private fun play(files: List<File>, muted: Boolean) {
+    private fun play(list: List<Slide>, muted: Boolean) {
         hideMessage()
-        val p = player ?: ExoPlayer.Builder(this).build().also { ep ->
-            player = ep
-            playerView.player = ep
-            ep.addListener(object : Player.Listener {
-                override fun onPlayerError(error: PlaybackException) {
-                    // Skip a video that won't play instead of stopping the whole screen.
-                    main.postDelayed({
-                        val pl = player ?: return@postDelayed
-                        if (pl.mediaItemCount > 1) pl.seekToNextMediaItem() else pl.seekTo(0, 0L)
-                        pl.prepare()
-                        pl.play()
-                    }, 3000)
-                }
-            })
+        slides = list
+        slidesMuted = muted
+        showSlide(0)
+    }
+
+    private fun ensurePlayer(): ExoPlayer = player ?: ExoPlayer.Builder(this).build().also { ep ->
+        player = ep
+        playerView.player = ep
+        ep.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                // Video finished: go to the next item (a single video simply loops).
+                if (state == Player.STATE_ENDED && slides.size > 1) showSlide(slideIndex + 1)
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                // Skip a video that won't play instead of stopping the whole screen.
+                main.removeCallbacks(nextSlide)
+                main.postDelayed(nextSlide, 3000)
+            }
+        })
+    }
+
+    private fun showSlide(i: Int) {
+        main.removeCallbacks(nextSlide)
+        if (!running || slides.isEmpty()) return
+        slideIndex = ((i % slides.size) + slides.size) % slides.size
+        val s = slides[slideIndex]
+        if (s.isImage) {
+            player?.pause()
+            playerView.visibility = View.INVISIBLE
+            val bmp = decodeForScreen(s.file)
+            if (bmp == null) {
+                main.postDelayed(nextSlide, 1000)
+                return
+            }
+            imageView.setImageBitmap(bmp)
+            imageView.visibility = View.VISIBLE
+            if (slides.size > 1) main.postDelayed(nextSlide, s.seconds * 1000L)
+        } else {
+            imageView.visibility = View.GONE
+            imageView.setImageDrawable(null)
+            playerView.visibility = View.VISIBLE
+            val p = ensurePlayer()
+            p.setMediaItem(MediaItem.fromUri(Uri.fromFile(s.file)))
+            p.repeatMode = if (slides.size == 1) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+            p.volume = if (slidesMuted) 0f else 1f
+            p.prepare()
+            p.playWhenReady = true
         }
-        p.setMediaItems(files.map { MediaItem.fromUri(Uri.fromFile(it)) }, true)
-        p.repeatMode = Player.REPEAT_MODE_ALL
-        p.volume = if (muted) 0f else 1f
-        p.prepare()
-        p.playWhenReady = true
+    }
+
+    /** Loads an image no bigger than the screen, so large photos don't run the TV box out of memory. */
+    private fun decodeForScreen(file: File): Bitmap? = try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        val dm = resources.displayMetrics
+        val maxW = maxOf(dm.widthPixels, 1280)
+        val maxH = maxOf(dm.heightPixels, 720)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= maxW || bounds.outHeight / (sample * 2) >= maxH) sample *= 2
+        BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
+    } catch (e: Throwable) {
+        null
     }
 
     private fun stopPlayback() {
+        main.removeCallbacks(nextSlide)
+        slides = emptyList()
         player?.stop()
         player?.clearMediaItems()
+        imageView.setImageDrawable(null)
+        imageView.visibility = View.GONE
+        playerView.visibility = View.VISIBLE
         playingVersion = null
     }
 
     private fun releasePlayer() {
+        main.removeCallbacks(nextSlide)
+        slides = emptyList()
         playerView.player = null
         player?.release()
         player = null
+        imageView.setImageDrawable(null)
         playingVersion = null
     }
 
