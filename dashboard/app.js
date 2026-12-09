@@ -76,6 +76,12 @@
           <button class="btn primary" id="addCustBtn">+ Add customer</button>
         </div>
         <div id="custList"></div>
+        <div class="pane-head" style="margin-top:28px">
+          <div><h2>Admins</h2>
+          <p class="muted">Admins have full access to this Customers tab. Create their login first (Add customer), then add their email here.</p></div>
+          <button class="btn" id="addAdminBtn">+ Add admin</button>
+        </div>
+        <div id="adminList"></div>
       </section>
       <section id="tab-billing" class="tabpane hidden">
         <div class="pane-head"><div><h2>Billing</h2>
@@ -521,6 +527,7 @@
     if (!account || account.status !== 'owner') return;
     customers = check(await sb.rpc('admin_accounts')) || [];
     renderCustomers();
+    renderAdmins();
   }
   const statusText = (c) => c.pending ? 'Login not created yet' : ({ owner: 'Owner', active: 'Active', trial: 'Free trial', expired: 'Ended' }[c.status] || c.status);
   function renderCustomers() {
@@ -536,13 +543,23 @@
         <td>${c.pending ? (c.quota_gb ? c.quota_gb + ' GB' : 'default') : `${fmtSize(c.used_bytes)} of ${fmtSize(c.quota_bytes || 0)}`}</td>
         <td>${c.paid_until ? fmtDate(c.paid_until) : c.status === 'trial' ? 'trial to ' + fmtDate(c.trial_ends_at) : '—'}</td>
         <td class="nowrap"><button class="btn small edit">Edit plan</button>
-          ${c.pending ? '<button class="btn small ghost danger unpend">Remove</button>' : '<button class="btn small ghost pw">New password</button>'}</td></tr>`).join('') +
+          ${c.pending ? '<button class="btn small ghost danger unpend">Remove</button>' : '<button class="btn small ghost pw">New password</button> <button class="btn small ghost danger del">Delete</button>'}</td></tr>`).join('') +
       '</tbody></table></div>';
     el.querySelectorAll('tr[data-i]').forEach((tr) => {
       const c = list[+tr.dataset.i];
       tr.querySelector('.edit').onclick = () => planModal(c);
       const un = tr.querySelector('.unpend');
       if (un) un.onclick = () => modal('Remove?', `<p class="muted">The saved plan for ${esc(c.email)} will be removed.</p>`, async () => { check(await sb.rpc('admin_remove_pending', { p_email: c.email })); loadCustomers(); }, 'Remove');
+      const del = tr.querySelector('.del');
+      if (del) del.onclick = () => modal(`Delete ${c.business_name || c.email}?`,
+        `<p>This permanently deletes their SignageGeeks account: all screens, playlists, videos and pictures. Their TVs stop playing. This cannot be undone.</p>
+         <label class="field">Type DELETE to confirm</label><input id="m_conf" autocomplete="off">`,
+        async () => {
+          if ($('#m_conf').value.trim().toUpperCase() !== 'DELETE') throw new Error('Type DELETE to confirm');
+          const paths = check(await sb.rpc('admin_delete_account', { p_email: c.email })) || [];
+          for (let k = 0; k < paths.length; k += 100) await sb.storage.from('videos').remove(paths.slice(k, k + 100));
+          toast('Account deleted'); loadCustomers();
+        }, 'Delete');
       const pw = tr.querySelector('.pw');
       if (pw) pw.onclick = () => modal(`New password for ${c.email}`,
         `<p class="muted">Give this password to the customer. They can change it after signing in (Password button at the top).</p>
@@ -550,6 +567,23 @@
         async () => { await callAdmin({ action: 'reset_password', email: c.email, password: $('#m_pw').value }); toast('Password changed'); }, 'Set password');
     });
   }
+  function renderAdmins() {
+    const el = $('#adminList');
+    const admins = customers.filter((c) => c.is_owner);
+    const me = (account && account.email || '').toLowerCase();
+    el.innerHTML = `<div class="card" style="overflow-x:auto"><table class="cust-table"><thead><tr><th>Email</th><th></th></tr></thead><tbody>` +
+      admins.map((c, i) => `<tr data-a="${i}"><td>${esc(c.email)}${c.email === me ? ' <span class="muted">(you)</span>' : ''}</td>
+        <td class="nowrap">${c.email === me ? '' : '<button class="btn small ghost danger rm">Remove admin</button>'}</td></tr>`).join('') + '</tbody></table></div>';
+    el.querySelectorAll('tr[data-a]').forEach((tr) => {
+      const c = admins[+tr.dataset.a]; const rm = tr.querySelector('.rm');
+      if (rm) rm.onclick = () => modal('Remove admin?', `<p class="muted">${esc(c.email)} will lose admin access. Their login stays.</p>`,
+        async () => { check(await sb.rpc('admin_set_owner', { p_email: c.email, p_owner: false })); toast('Admin removed'); loadCustomers(); }, 'Remove');
+    });
+  }
+  $('#addAdminBtn').onclick = () => modal('Add admin', `<p class="muted">They get full access, the same as you. Their login must exist already.</p>
+      <label class="field">Their email</label><input id="m_email" type="email" placeholder="name@example.com">`,
+    async () => { check(await sb.rpc('admin_set_owner', { p_email: $('#m_email').value, p_owner: true })); toast('Admin added'); loadCustomers(); }, 'Add admin');
+
   function planModal(c) {
     const isNew = !c;
     const until = c && c.paid_until && new Date(c.paid_until) > new Date() ? new Date(c.paid_until) : plusMonths(new Date(), 1);
