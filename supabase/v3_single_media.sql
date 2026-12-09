@@ -48,14 +48,14 @@ begin
 
   if s.media_id is not null then
     -- One video or image straight on the screen.
-    select coalesce(json_agg(json_build_object('id', v.id, 'name', v.name, 'ext', v.ext, 'size', v.size, 'url', v.url,
+    select coalesce(json_agg(json_build_object('id', replace(v.id::text, '-', ''), 'name', v.name, 'ext', v.ext, 'size', v.size, 'url', v.url,
                                                'kind', v.kind, 'duration', coalesce(v.duration, 10))), '[]'::json), max(v.name)
       into v_items, v_name
       from videos v where v.id = s.media_id and v.owner_id = s.owner_id;
     v_pid := null;
   else
     select * into p from playlists where id = s.playlist_id;
-    select coalesce(json_agg(json_build_object('id', v.id, 'name', v.name, 'ext', v.ext, 'size', v.size, 'url', v.url,
+    select coalesce(json_agg(json_build_object('id', replace(v.id::text, '-', ''), 'name', v.name, 'ext', v.ext, 'size', v.size, 'url', v.url,
                                                'kind', v.kind, 'duration', coalesce(v.duration, 10)) order by t.ord), '[]'::json)
       into v_items
       from unnest(coalesce(p.items, '{}'::uuid[])) with ordinality as t(vid, ord)

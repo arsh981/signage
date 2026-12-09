@@ -463,7 +463,7 @@ class MainActivity : Activity() {
         val list = ArrayList<VideoInfo>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            val id = o.optString("id")
+            val id = o.optString("id").replace("-", "")  // database ids are UUIDs with dashes
             val ext = o.optString("ext")
             if (!safe.matches(id) || !safe.matches(ext)) continue
             val isImage = o.optString("kind") == "image"
