@@ -457,7 +457,7 @@
   // ---------- boot ----------
   async function boot() {
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) return showLogin();
+    if (!session) { if (location.hash === '#signup') setSignup(true); return showLogin(); }
     try {
       await refresh();
       $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
