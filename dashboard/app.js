@@ -130,9 +130,15 @@
     };
     $('#modalBody').onkeydown = (e) => { if (e.key === 'Enter') $('#modalOk').click(); };
   }
-  const playlistOptions = (selected) =>
-    '<option value="">— No playlist (blank screen) —</option>' +
-    state.playlists.map((p) => `<option value="${p.id}" ${p.id === selected ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  // What a screen can play: a playlist, or one video/image directly.
+  const playOptions = (playlistId, mediaId) =>
+    '<option value="">— Nothing (blank screen) —</option>' +
+    (state.playlists.length ? '<optgroup label="Playlists">' + state.playlists.map((p) => `<option value="pl:${p.id}" ${p.id === playlistId && !mediaId ? 'selected' : ''}>▶ ${esc(p.name)}</option>`).join('') + '</optgroup>' : '') +
+    (state.videos.length ? '<optgroup label="Single video or image">' + state.videos.map((v) => `<option value="m:${v.id}" ${v.id === mediaId ? 'selected' : ''}>${v.kind === 'image' ? '🖼' : '🎬'} ${esc(v.name)}</option>`).join('') + '</optgroup>' : '');
+  const parsePlay = (val) => ({
+    playlist_id: val && val.startsWith('pl:') ? val.slice(3) : null,
+    media_id: val && val.startsWith('m:') ? val.slice(2) : null,
+  });
 
   // ---------- auth ----------
   let signupMode = false;
@@ -195,7 +201,7 @@
 
   // ---------- data ----------
   async function loadScreens() {
-    state.screens = check(await sb.from('screens').select('id,name,playlist_id,muted,model,app_version,last_seen,paired_at').order('paired_at'));
+    state.screens = check(await sb.from('screens').select('id,name,playlist_id,media_id,muted,model,app_version,last_seen,paired_at').order('paired_at'));
   }
   let account = null;
   async function loadAccount() {
@@ -224,7 +230,7 @@
           <span class="status"><span class="dot ${isOnline(s) ? 'on' : ''}"></span>${isOnline(s) ? 'Online' : 'Offline · ' + ago(s.last_seen)}</span></div>
         <div class="meta">${esc(s.model || 'Unknown device')}${s.app_version ? ' · app ' + esc(s.app_version) : ''}</div>
         <label class="field">Playing</label>
-        <select class="pl-select">${playlistOptions(s.playlist_id)}</select>
+        <select class="pl-select">${playOptions(s.playlist_id, s.media_id)}</select>
         <label class="check"><input type="checkbox" class="mute" ${s.muted ? 'checked' : ''}> Mute sound</label>
         <div class="actions">
           <button class="btn small rename">Rename</button>
@@ -235,7 +241,7 @@
       const id = card.dataset.id;
       const s = state.screens.find((x) => x.id === id);
       const upd = async (patch, msg) => { try { check(await sb.from('screens').update(patch).eq('id', id)); toast(msg); refresh(); } catch (e) { toast(e.message); } };
-      card.querySelector('.pl-select').onchange = (e) => upd({ playlist_id: e.target.value || null }, 'Saved. The TV switches within 30 seconds');
+      card.querySelector('.pl-select').onchange = (e) => upd(parsePlay(e.target.value), 'Saved. The TV switches within 30 seconds');
       card.querySelector('.mute').onchange = (e) => upd({ muted: e.target.checked }, 'Saved');
       card.querySelector('.rename').onclick = () => modal('Rename screen', `<input id="m_name" value="${esc(s.name)}">`,
         async () => { check(await sb.from('screens').update({ name: $('#m_name').value.trim() || s.name }).eq('id', id)); refresh(); });
@@ -256,6 +262,7 @@
           <div class="muted" style="font-size:12px">${fmtSize(v.size)}${v.kind === 'image' ? ' · shows for ' + (v.duration || 10) + ' s' : (v.duration ? ' · ' + fmtDur(v.duration) : '')}</div>
           <div class="actions">
             <button class="btn small rename">Rename</button>
+            <button class="btn small primary playon">Play on screen</button>
             ${v.kind === 'image' ? '<button class="btn small secs">Seconds</button>' : ''}
             <button class="btn small ghost danger remove">Delete</button>
           </div>
@@ -266,6 +273,17 @@
       const v = state.videos.find((x) => x.id === id);
       card.querySelector('.rename').onclick = () => modal('Rename', `<input id="m_name" value="${esc(v.name)}">`,
         async () => { check(await sb.from('videos').update({ name: $('#m_name').value.trim() || v.name }).eq('id', id)); refresh(); });
+      card.querySelector('.playon').onclick = () => {
+        if (!state.screens.length) { toast('Add a screen first (Screens tab)'); return; }
+        modal(`Play “${v.name}” on…`, `<p class="muted">Pick the screens that should show only this ${v.kind === 'image' ? 'image' : 'video'}. It loops until you change it.</p>` +
+          state.screens.map((sc) => `<label class="check"><input type="checkbox" class="pick" value="${sc.id}" ${sc.media_id === id ? 'checked' : ''}> ${esc(sc.name)}</label>`).join(''),
+          async () => {
+            const ids = [...document.querySelectorAll('#modalBody .pick:checked')].map((c) => c.value);
+            if (!ids.length) throw new Error('Pick at least one screen');
+            check(await sb.from('screens').update({ media_id: id, playlist_id: null }).in('id', ids));
+            toast('Done. The TV switches within 30 seconds'); refresh();
+          }, 'Play now');
+      };
       const secs = card.querySelector('.secs');
       if (secs) secs.onclick = () => modal('How long should this image show?', `<label class="field">Seconds on screen</label><input id="m_secs" type="number" min="2" max="3600" value="${v.duration || 10}">`,
         async () => {
@@ -291,7 +309,7 @@
     el.innerHTML = state.playlists.map((p) => {
       const d = drafts[p.id] || { name: p.name, items: [...(p.items || [])] };
       const dirty = !!drafts[p.id];
-      const used = state.screens.filter((s) => s.playlist_id === p.id).map((s) => s.name);
+      const used = state.screens.filter((s) => s.playlist_id === p.id && !s.media_id).map((s) => s.name);
       const total = d.items.reduce((t, id) => t + ((state.videos.find((v) => v.id === id) || {}).duration || 0), 0);
       return `
       <div class="card playlist" data-id="${p.id}">
@@ -379,10 +397,11 @@
       <p class="muted">Open SignageGeeks on the TV and type the 6-digit code it shows.</p>
       <label class="field">Code on the TV</label><input id="m_code" class="code-input" inputmode="numeric" maxlength="7" placeholder="000000">
       <label class="field">Screen name</label><input id="m_name" placeholder="e.g. Meat counter TV">
-      <label class="field">Play this playlist</label><select id="m_pl">${playlistOptions(state.playlists[0] && state.playlists[0].id)}</select>
+      <label class="field">Play</label><select id="m_pl">${playOptions(state.playlists[0] && state.playlists[0].id, null)}</select>
       <label class="check"><input type="checkbox" id="m_mute"> Mute sound</label>`,
     async () => {
-      check(await sb.rpc('pair_screen', { p_code: $('#m_code').value, p_name: $('#m_name').value, p_playlist: $('#m_pl').value || null, p_muted: $('#m_mute').checked }));
+      const play = parsePlay($('#m_pl').value);
+      check(await sb.rpc('pair_screen', { p_code: $('#m_code').value, p_name: $('#m_name').value, p_playlist: play.playlist_id, p_media: play.media_id, p_muted: $('#m_mute').checked }));
       toast('Screen connected'); refresh();
     }, 'Connect');
 
