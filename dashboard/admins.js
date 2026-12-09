@@ -162,6 +162,7 @@
     tab.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); showAdmins(true); });
     tabs.addEventListener('click', (e) => {
       const a = e.target.closest('a');
+      if (a && a !== tab) setTimeout(() => tab && tab.classList.remove('on'), 50);
       if (a && a !== tab && !view.hidden) {
         showAdmins(false);
         // let the dashboard's own handler show its view; make sure it is visible
