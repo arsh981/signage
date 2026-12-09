@@ -32,6 +32,10 @@ class Prefs(ctx: Context) {
         get() = sp.getString("screenHandle", "") ?: ""
         set(v) { sp.edit().putString("screenHandle", v).apply() }
 
+    var migratedToCloud: Boolean
+        get() = sp.getBoolean("migratedToCloud", false)
+        set(v) { sp.edit().putBoolean("migratedToCloud", v).apply() }
+
     var askedOverlay: Boolean
         get() = sp.getBoolean("askedOverlay", false)
         set(v) { sp.edit().putBoolean("askedOverlay", v).apply() }
@@ -41,7 +45,7 @@ class Prefs(ctx: Context) {
 data class VideoInfo(val id: String, val ext: String, val size: Long, val url: String)
 
 /** Talks to the signage server. All calls block, so run them off the main thread. */
-class Api(base: String, private val appVersion: String) {
+class Api(base: String, private val appVersion: String, private val anonKey: String? = null) {
     private val base = base.trim().trimEnd('/')
 
     class Response(val code: Int, val body: JSONObject?)
@@ -54,6 +58,9 @@ class Api(base: String, private val appVersion: String) {
     }
 
     fun config(token: String): Response = request("GET", "/api/device/config", token, null)
+
+    /** SignageGeeks cloud (Supabase): call a database function. */
+    fun rpc(fn: String, body: JSONObject): Response = request("POST", "/rest/v1/rpc/$fn", null, body)
 
     /** Downloads a video. [pathOrUrl] is a server path ("/api/...") or a full web address. */
     fun download(pathOrUrl: String, token: String?, dest: File) {
@@ -104,6 +111,10 @@ class Api(base: String, private val appVersion: String) {
         conn.readTimeout = 30_000
         conn.requestMethod = method
         conn.setRequestProperty("Accept", "application/json")
+        if (anonKey != null) {
+            conn.setRequestProperty("apikey", anonKey)
+            conn.setRequestProperty("Authorization", "Bearer $anonKey")
+        }
         try {
             if (body != null) {
                 conn.doOutput = true

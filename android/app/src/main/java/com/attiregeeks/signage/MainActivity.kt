@@ -121,7 +121,16 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         running = true
-        if (prefs.serverUrl.isBlank()) {
+        if (cloudAvailable() && !prefs.migratedToCloud) {
+            // Earlier versions defaulted to the Shopify page; move them to SignageGeeks cloud once.
+            prefs.migratedToCloud = true
+            if (prefs.serverUrl == BuildConfig.DEFAULT_SERVER) {
+                prefs.serverUrl = ""
+                prefs.token = null
+                prefs.lastConfig = null
+            }
+        }
+        if (prefs.serverUrl.isBlank() && !cloudAvailable()) {
             askServerUrl(firstRun = true)
         } else {
             startWork()
@@ -159,7 +168,7 @@ class MainActivity : Activity() {
         if (!running) return
         // Start playing what we already have straight away, even without internet.
         prefs.lastConfig?.let { applyConfig(it, fromCache = true) }
-        if (playingVersion == null) showMessage("Connecting to\n${prefs.serverUrl}…")
+        if (playingVersion == null) showMessage("Connecting…")
         main.removeCallbacks(pollTask)
         main.post(pollTask)
         maybeAskOverlayPermission()
@@ -202,11 +211,15 @@ class MainActivity : Activity() {
         val server = prefs.serverUrl
         io.execute {
             try {
-                if (isPageMode(server)) doPageSync(server) else doSync(server, allowReRegister = true)
+                when {
+                    isCloudMode(server) -> doCloudSync(allowReRegister = true)
+                    isPageMode(server) -> doPageSync(server)
+                    else -> doSync(server, allowReRegister = true)
+                }
             } catch (e: Exception) {
                 main.post {
                     if (running && playingVersion == null) {
-                        showMessage("Can't reach the server.\nRetrying…\n\n${prefs.serverUrl}\n${e.message ?: ""}")
+                        showMessage("Can't reach the internet or server.\nRetrying…\n\n${e.message ?: ""}")
                     }
                 }
             } finally {
@@ -257,6 +270,42 @@ class MainActivity : Activity() {
         val json = cfg.toString()
         prefs.lastConfig = json
         main.post { applyConfig(json, fromCache = false) }
+    }
+
+    // ---------------------------------------------------------------- SignageGeeks cloud (Supabase)
+
+    private fun cloudAvailable() = BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_ANON_KEY.isNotBlank()
+
+    private fun isCloudMode(url: String) = url.isBlank() && cloudAvailable()
+
+    /** Runs on the background thread. */
+    private fun doCloudSync(allowReRegister: Boolean) {
+        val api = Api(BuildConfig.SUPABASE_URL, BuildConfig.VERSION_NAME, BuildConfig.SUPABASE_ANON_KEY)
+        val token: String = prefs.token ?: run {
+            val r = api.rpc("device_register", JSONObject().put("p_model", "${Build.MANUFACTURER} ${Build.MODEL}"))
+            val body = r.body
+            if (r.code != 200 || body == null || body.optString("token").isBlank()) {
+                throw IOException("Could not get a code (HTTP ${r.code})")
+            }
+            body.getString("token").also { prefs.token = it }
+        }
+        val resp = api.rpc("device_config", JSONObject().put("p_token", token).put("p_app_version", BuildConfig.VERSION_NAME))
+        val cfg = resp.body
+        if (resp.code != 200 || cfg == null) throw IOException("Server error (HTTP ${resp.code})")
+        if (cfg.optString("error") == "unknown_device") {
+            // This TV was removed in the dashboard: get a new code.
+            prefs.token = null
+            prefs.lastConfig = null
+            main.post { stopPlayback() }
+            if (allowReRegister) doCloudSync(allowReRegister = false)
+            return
+        }
+        if (!cfg.optBoolean("paired")) {
+            val code = cfg.optString("code")
+            main.post { showPairing(code) }
+            return
+        }
+        downloadAndApply(api, null, cfg)
     }
 
     // ---------------------------------------------------------------- Shopify page mode
@@ -414,7 +463,7 @@ class MainActivity : Activity() {
             val name = screen?.optString("name")?.takeIf { it.isNotBlank() } ?: "This screen"
             showMessage(
                 if (items.isEmpty() && isPageMode(prefs.serverUrl)) "$name has no videos yet.\n\nAdd videos to it in Shopify admin →\nContent → Metaobjects → Signage screens."
-                else if (items.isEmpty()) "$name is connected.\n\nChoose a playlist for it in the dashboard."
+                else if (items.isEmpty()) "$name is connected.\n\nChoose a playlist for it in the dashboard:\n${BuildConfig.DASHBOARD_URL}"
                 else "Getting videos ready…"
             )
             return
@@ -477,7 +526,7 @@ class MainActivity : Activity() {
     private fun showPairing(code: String) {
         if (!running) return
         stopPlayback()
-        val host = Uri.parse(prefs.serverUrl).host ?: prefs.serverUrl
+        val host = if (isCloudMode(prefs.serverUrl)) BuildConfig.DASHBOARD_URL else (Uri.parse(prefs.serverUrl).host ?: prefs.serverUrl)
         val pretty = if (code.length == 6) code.substring(0, 3) + " " + code.substring(3) else code
         val sb = SpannableStringBuilder()
         sb.append("Screen code\n\n")
@@ -506,7 +555,7 @@ class MainActivity : Activity() {
             "Close menu",
         )
         AlertDialog.Builder(this)
-            .setTitle("SignageGeeks ${BuildConfig.VERSION_NAME} · ${prefs.serverUrl}")
+            .setTitle("SignageGeeks ${BuildConfig.VERSION_NAME}" + if (prefs.serverUrl.isBlank()) "" else " · ${prefs.serverUrl}")
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> { syncNow(); toast("Checking…") }
@@ -535,7 +584,8 @@ class MainActivity : Activity() {
 
     private fun askServerUrl(firstRun: Boolean) {
         val input = EditText(this)
-        input.setText(prefs.serverUrl.ifBlank { BuildConfig.DEFAULT_SERVER })
+        input.setText(if (cloudAvailable()) prefs.serverUrl else prefs.serverUrl.ifBlank { BuildConfig.DEFAULT_SERVER })
+        input.hint = if (cloudAvailable()) "Leave empty for SignageGeeks dashboard" else ""
         input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         input.setSingleLine(true)
         input.setSelection(input.text.length)
@@ -545,13 +595,13 @@ class MainActivity : Activity() {
 
         AlertDialog.Builder(this)
             .setTitle("Video page address")
-            .setMessage("Your Shopify signage page (for example attiregeeks.com/pages/signage), or a Signage dashboard address.")
+            .setMessage(if (cloudAvailable()) "Leave this EMPTY to use your SignageGeeks dashboard (recommended)." else "Your Shopify signage page (for example attiregeeks.com/pages/signage), or a Signage dashboard address.")
             .setView(box)
             .setCancelable(!firstRun)
             .setPositiveButton("Save") { _, _ ->
                 var url = input.text.toString().trim().trimEnd('/')
-                if (url.isEmpty()) url = BuildConfig.DEFAULT_SERVER
-                if (!url.startsWith("http://") && !url.startsWith("https://")) url = "https://$url"
+                if (url.isEmpty() && !cloudAvailable()) url = BuildConfig.DEFAULT_SERVER
+                if (url.isNotEmpty() && !url.startsWith("http://") && !url.startsWith("https://")) url = "https://$url"
                 if (url != prefs.serverUrl) {
                     prefs.serverUrl = url
                     prefs.token = null

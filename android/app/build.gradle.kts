@@ -11,9 +11,16 @@ android {
         applicationId = "com.attiregeeks.signage"
         minSdk = 21
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
-        // Address the app suggests the first time it opens. You can still type another one on the TV.
+        versionCode = 2
+        versionName = "2.0"
+        // SignageGeeks cloud (Supabase). The anon key is public by design; security is in the database rules.
+        val supabaseUrl = (project.findProperty("signage.supabaseUrl") as String?) ?: ""
+        val supabaseKey = (project.findProperty("signage.supabaseAnonKey") as String?) ?: ""
+        val dashboardUrl = (project.findProperty("signage.dashboardUrl") as String?) ?: "attiregeeks.com/pages/signage-dashboard"
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseKey\"")
+        buildConfigField("String", "DASHBOARD_URL", "\"$dashboardUrl\"")
+        // Old Shopify-page address, kept so "Change address" can still use it.
         buildConfigField("String", "DEFAULT_SERVER", "\"https://attiregeeks.com/pages/signage\"")
     }
 
