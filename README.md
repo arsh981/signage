@@ -1,19 +1,28 @@
 # Signage: videos on your shop TVs
 
-## The simple way: Shopify only (no extra hosting)
+## Your dashboard: Shopify admin → Content → Metaobjects → Signage screens
 
-1. **Upload a video:** Shopify admin → **Content → Files** → Upload. Use MP4 if you can (Canva: Share → Download → MP4).
-2. **Copy its link:** click the uploaded file and copy its link (it starts with `https://cdn.shopify.com/videos/...`).
-3. **Paste it into the signage page:** Shopify admin → **Online Store → Pages → Signage**. Put one link per line, in the order they should play, then Save.
-   - Type `[mute]` anywhere on the page to play without sound.
-   - Need a different screen to show different videos? Make another page, for example `signage-window`, and point that TV at `attiregeeks.com/pages/signage-window`.
-4. **On the TV:** install the Signage app from
-   **https://github.com/arsh981/signage/releases/latest/download/Signage.apk**
-   (on Fire TV / Google TV, use the free *Downloader* app and type that address). Open it. When it asks for the address, keep `https://attiregeeks.com/pages/signage` and press Save.
+Everything lives on attiregeeks.com (Shopify). No extra hosting.
 
-The TV checks the page every 30 seconds and saves the videos on the box, so they keep playing without internet. It also starts by itself after a power cut. To open the app menu, press **Back** or **Menu** on the remote.
+**Each TV is one "Signage screen" entry** with:
+- **Name**, e.g. "Meat counter", "Front window"
+- **Videos**: click *Add* to pick videos from Shopify Files (or upload new ones there), and drag to reorder
+- **Mute**: True = no sound
 
-The page isn't in your shop's menu, so customers won't see it unless they have the link.
+Save, and the TVs showing that screen update within about 30 seconds. To add another TV, click **Add entry**.
+
+**Uploading new videos:** Shopify admin → **Content → Files** → Upload (MP4 works best; Canva: Share → Download → MP4). Or upload straight from the *Videos → Add* picker.
+
+**Setting up a TV**
+1. Install the app from **https://github.com/arsh981/signage/releases/latest/download/Signage.apk**
+   (Fire TV / Google TV: use the free *Downloader* app and type that address).
+2. Open **Signage**. The address `https://attiregeeks.com/pages/signage` is already filled in: press **Save**.
+3. If you have more than one screen entry, the TV asks **"Which screen is this TV?"**: pick one.
+4. Allow "Display over other apps" when asked, so it starts by itself after a power cut.
+
+Videos are saved on the TV box, so they keep playing without internet. To open the app menu, press **Back** or **Menu** on the remote (or long-press the screen). From there you can choose a different screen, check for changes, or exit.
+
+**How it works (for reference):** the theme file `templates/page.signage-feed.liquid` (copy in `shopify/`) turns the Signage screens into a small list the app reads at `attiregeeks.com/pages/signage?view=signage-feed`. Don't delete the "Signage" page or that theme file. If you switch to a new theme, copy that file into it.
 
 ---
 
