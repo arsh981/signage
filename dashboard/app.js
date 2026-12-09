@@ -40,7 +40,8 @@
       <section id="tab-screens" class="tabpane">
         <div class="pane-head">
           <div><h2>Screens</h2>
-          <p class="muted">Open the SignageGeeks app on a TV. It shows a 6-digit code. Click “Add screen” and type it in.</p></div>
+          <p class="muted">Open the SignageGeeks app on a TV. It shows a 6-digit code. Click “Add screen” and type it in.</p>
+            <p class="muted">No app yet? On the TV, open the <i>Downloader</i> app and type <b>attiregeeks.com/apk</b>, or <a href="https://attiregeeks.com/apk">download it here</a>.</p></div>
           <button class="btn primary" id="addScreenBtn">+ Add screen</button>
         </div>
         <div id="screensList" class="grid"></div>

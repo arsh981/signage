@@ -4,13 +4,13 @@
   if (!root) return;
   const base = 'https://arsh981.github.io/signage/site/';
   const dash = '/pages/signage-dashboard';
-  const apk = 'https://github.com/arsh981/signage/releases/latest/download/SignageGeeks.apk';
+  const apk = 'https://attiregeeks.com/apk';
   root.innerHTML = `
   <div class="sg-hero"><div class="sg-wrap">
     <img class="sg-logo" src="${base}logo.png" alt="SignageGeeks: digital signage made simple">
     <h1>Turn any TV into a <em>digital menu board</em> or promo screen</h1>
     <p class="sg-sub">Upload your videos and images, put them in a playlist, and they play on your shop TVs on a loop. Change them from your phone in seconds.</p>
-    <a class="sg-cta" href="${dash}#signup">Start 7-day free trial</a><a class="sg-ghost" href="#sg-pricing">See pricing</a>
+    <a class="sg-cta" href="${dash}#signup">Start 7-day free trial</a><a class="sg-ghost" href="${apk}">⬇ Download the TV app</a>
     <p class="sg-small">No card needed for the trial · Cancel anytime</p>
   </div></div>
 
@@ -30,7 +30,7 @@
     <h2>Up and running in 3 steps</h2>
     <div class="sg-grid sg-steps">
       <div class="sg-card"><b>Create your account</b><p>Sign up free and upload your videos and images.</p></div>
-      <div class="sg-card"><b>Install the app on your TV</b><p>Use the free <i>Downloader</i> app on your TV and open:<br><small>${apk.replace('https://', '')}</small></p></div>
+      <div class="sg-card"><b>Install the app on your TV</b><p>On the TV, open the free <i>Downloader</i> app and type <b>attiregeeks.com/apk</b>. On a phone or computer, just <a href="${apk}">tap here to download</a>.</p></div>
       <div class="sg-card"><b>Enter the code</b><p>The TV shows a 6-digit code. Add it in your dashboard, pick a playlist, done.</p></div>
     </div>
   </div></section>

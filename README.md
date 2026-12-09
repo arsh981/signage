@@ -14,7 +14,7 @@ Save, and the TVs showing that screen update within about 30 seconds. To add ano
 **Uploading new videos:** Shopify admin → **Content → Files** → Upload (MP4 works best; Canva: Share → Download → MP4). Or upload straight from the *Videos → Add* picker.
 
 **Setting up a TV**
-1. Install the app from **https://github.com/arsh981/signage/releases/latest/download/SignageGeeks.apk**
+1. Install the app from **https://attiregeeks.com/apk** (same file as the GitHub release)
    (Fire TV / Google TV: use the free *Downloader* app and type that address).
 2. Open **SignageGeeks**. The address `https://attiregeeks.com/pages/signage` is already filled in: press **Save**.
 3. If you have more than one screen entry, the TV asks **"Which screen is this TV?"**: pick one.
