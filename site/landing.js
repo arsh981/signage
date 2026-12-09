@@ -6,7 +6,12 @@
   const dash = '/pages/signage-dashboard';
   const apk = 'https://attiregeeks.com/apk';
   root.innerHTML = `
-  <div class="sg-hero"><div class="sg-wrap">
+  <nav class="sg-nav"><div class="sg-wrap">
+    <a class="sg-brand" href="#sg-top"><img src="${base}icon.png" alt="">SignageGeeks</a>
+    <div class="sg-links"><a href="#sg-features">Features</a><a href="#sg-pricing">Pricing</a><a href="#sg-faq">Questions</a></div>
+    <div class="sg-actions"><a class="sg-signin" href="${dash}">Sign in</a><a class="sg-cta sg-cta-sm" href="${dash}#signup">Free trial</a></div>
+  </div></nav>
+  <div class="sg-hero" id="sg-top"><div class="sg-wrap">
     <img class="sg-logo" src="${base}logo.png" alt="SignageGeeks: digital signage made simple">
     <h1>Turn any TV into a <em>digital menu board</em> or promo screen</h1>
     <p class="sg-sub">Upload your videos and images, put them in a playlist, and they play on your shop TVs on a loop. Change them from your phone in seconds.</p>
@@ -14,7 +19,7 @@
     <p class="sg-small">No card needed for the trial · Cancel anytime</p>
   </div></div>
 
-  <section><div class="sg-wrap">
+  <section id="sg-features"><div class="sg-wrap">
     <h2>Everything a small business needs</h2>
     <div class="sg-grid">
       <div class="sg-card"><span class="sg-ic">🎬</span><b>Videos &amp; images</b><p>MP4 videos and JPG/PNG posters. Choose how long each image shows.</p></div>
@@ -66,7 +71,7 @@
     <p class="sg-err" style="text-align:center;color:#ff8a8a"></p>
   </div></section>
 
-  <section class="sg-faq"><div class="sg-wrap" style="max-width:780px">
+  <section class="sg-faq" id="sg-faq"><div class="sg-wrap" style="max-width:780px">
     <h2>Questions</h2>
     <details><summary>What TV do I need?</summary><p>Any TV with Android TV or Google TV built in, or any TV with an HDMI port plus a Google TV Streamer, Fire TV Stick or Android TV box.</p></details>
     <details><summary>Can I make my ads in Canva?</summary><p>Yes. Download your Canva design as MP4 (video) or PNG (image) and upload it to your dashboard.</p></details>
@@ -79,6 +84,15 @@
     <a class="sg-cta" href="${dash}#signup">Start 7-day free trial</a>
     <p class="sg-small">Already have an account? <a href="${dash}" style="color:#9ab8ff">Sign in</a></p>
   </div></div>`;
+
+  // On this page the AttireGeeks header's account icon opens SignageGeeks sign-in (not the clothing shop account).
+  document.querySelectorAll('a.header__icon--account, a.menu-drawer__account').forEach((a) => {
+    a.href = dash;
+    a.title = 'SignageGeeks sign in';
+    a.setAttribute('aria-label', 'SignageGeeks sign in');
+    a.querySelectorAll('.visually-hidden').forEach((s) => (s.textContent = 'SignageGeeks sign in'));
+    if (a.classList.contains('menu-drawer__account')) a.lastChild && (a.lastChild.textContent = ' SignageGeeks sign in');
+  });
 
   // ---------- Buy now: monthly subscription via the AttireGeeks shop cart ----------
   const PLANS = {
