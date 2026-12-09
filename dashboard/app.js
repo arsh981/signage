@@ -233,11 +233,15 @@
   const render = () => { renderScreens(); renderVideos(); renderPlaylists(); renderBilling(); };
   const isOnline = (s) => s.last_seen && Date.now() - new Date(s.last_seen).getTime() < ONLINE_MS;
 
+  // Unsaved changes per screen (playlist / own list / mute). Nothing reaches the TV until "Save".
+  const screenDrafts = new Map();
+  const screenView = (s) => ({ ...s, ...(screenDrafts.get(s.id) || {}) });
+
   function renderScreens() {
     const el = $('#screensList');
     if (!state.screens.length) { el.innerHTML = '<div class="empty">No screens yet. Install SignageGeeks on your Android TV, open it, then click “Add screen” and type the code it shows.</div>'; return; }
-    el.innerHTML = state.screens.map((s) => `
-      <div class="card screen-card" data-id="${s.id}">
+    el.innerHTML = state.screens.map(screenView).map((s) => `
+      <div class="card screen-card ${screenDrafts.has(s.id) ? 'dirty' : ''}" data-id="${s.id}">
         <div class="row"><h3>${esc(s.name)}</h3>
           <span class="status"><span class="dot ${isOnline(s) ? 'on' : ''}"></span>${isOnline(s) ? 'Online' : 'Offline · ' + ago(s.last_seen)}</span></div>
         <div class="meta">${esc(s.model || 'Unknown device')}${s.app_version ? ' · app ' + esc(s.app_version) : ''}</div>
@@ -250,6 +254,9 @@
           <button class="icon-btn del" data-i="${i}" title="Remove">✕</button></li>`).join('') || '<li class="muted">Nothing yet. Add videos or images below.</li>'}</ul>
         <div class="pl-add"><select class="add-select"><option value="">+ Add a video or image…</option>${state.videos.map((v) => `<option value="${v.id}">${v.kind === 'image' ? '🖼' : '🎬'} ${esc(v.name)}</option>`).join('')}</select></div>`; })() : ''}
         <label class="check"><input type="checkbox" class="mute" ${s.muted ? 'checked' : ''}> Mute sound</label>
+        ${screenDrafts.has(s.id) ? `<div class="save-bar"><span>Unsaved changes</span>
+          <button class="btn small ghost cancel">Cancel</button>
+          <button class="btn small primary save">Save changes</button></div>` : ''}
         <div class="actions">
           <button class="btn small rename">Rename</button>
           <button class="btn small ghost danger remove">Remove</button>
@@ -257,20 +264,39 @@
       </div>`).join('');
     el.querySelectorAll('.screen-card').forEach((card) => {
       const id = card.dataset.id;
-      const s = state.screens.find((x) => x.id === id);
-      const upd = async (patch, msg) => { try { check(await sb.from('screens').update(patch).eq('id', id)); toast(msg); refresh(); } catch (e) { toast(e.message); } };
-      card.querySelector('.pl-select').onchange = (e) => {
-        if (e.target.value === 'custom') { customOpen.add(id); renderScreens(); return; }
-        customOpen.delete(id);
-        upd({ ...parsePlay(e.target.value), items: [] }, 'Saved. The TV switches within 30 seconds');
+      const saved = state.screens.find((x) => x.id === id);
+      const s = screenView(saved);
+      // Stage a change; drop the draft if it ends up the same as what's saved.
+      const stage = (patch) => {
+        const d = { ...(screenDrafts.get(id) || {}), ...patch };
+        const same = Object.keys(d).every((k) => JSON.stringify(d[k] ?? null) === JSON.stringify(k === 'items' ? customItems(saved) : saved[k] ?? null));
+        if (same && !(customOpen.has(id) && !customItems(saved).length)) screenDrafts.delete(id); else screenDrafts.set(id, d);
+        renderScreens();
       };
-      const setItems = (items) => { if (items.length) customOpen.delete(id); else customOpen.add(id); upd({ items, media_id: null, playlist_id: null }, 'Saved. The TV updates within 30 seconds'); };
+      card.querySelector('.pl-select').onchange = (e) => {
+        if (e.target.value === 'custom') { customOpen.add(id); stage({ items: customItems(s), media_id: null, playlist_id: null }); return; }
+        customOpen.delete(id);
+        stage({ ...parsePlay(e.target.value), items: [] });
+      };
+      const setItems = (items) => { if (items.length) customOpen.delete(id); else customOpen.add(id); stage({ items, media_id: null, playlist_id: null }); };
       const addSel = card.querySelector('.add-select');
       if (addSel) addSel.onchange = (e) => { if (e.target.value) setItems([...customItems(s), e.target.value]); };
       card.querySelectorAll('.up').forEach((b) => (b.onclick = () => { const it = [...customItems(s)], i = +b.dataset.i; [it[i - 1], it[i]] = [it[i], it[i - 1]]; setItems(it); }));
       card.querySelectorAll('.down').forEach((b) => (b.onclick = () => { const it = [...customItems(s)], i = +b.dataset.i; [it[i + 1], it[i]] = [it[i], it[i + 1]]; setItems(it); }));
       card.querySelectorAll('.del').forEach((b) => (b.onclick = () => { const it = [...customItems(s)]; it.splice(+b.dataset.i, 1); setItems(it); }));
-      card.querySelector('.mute').onchange = (e) => upd({ muted: e.target.checked }, 'Saved');
+      card.querySelector('.mute').onchange = (e) => stage({ muted: e.target.checked });
+      const saveBtn = card.querySelector('.save');
+      if (saveBtn) saveBtn.onclick = async () => {
+        saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+        try {
+          check(await sb.from('screens').update(screenDrafts.get(id)).eq('id', id));
+          screenDrafts.delete(id);
+          toast('Saved. The TV updates within 30 seconds');
+          refresh();
+        } catch (e) { toast(e.message); saveBtn.disabled = false; saveBtn.textContent = 'Save changes'; }
+      };
+      const cancelBtn = card.querySelector('.cancel');
+      if (cancelBtn) cancelBtn.onclick = () => { screenDrafts.delete(id); customOpen.delete(id); renderScreens(); };
       card.querySelector('.rename').onclick = () => modal('Rename screen', `<input id="m_name" value="${esc(s.name)}">`,
         async () => { check(await sb.from('screens').update({ name: $('#m_name').value.trim() || s.name }).eq('id', id)); refresh(); });
       card.querySelector('.remove').onclick = () => modal('Remove screen?', `<p class="muted">“${esc(s.name)}” will be disconnected. The TV will show a new code you can use to connect it again.</p>`,
@@ -521,6 +547,7 @@
       if (b) b.click();
     } catch (e) { toast(e.message); showLogin(); }
   }
+  window.addEventListener('beforeunload', (e) => { if (screenDrafts.size) { e.preventDefault(); e.returnValue = ''; } });
   setInterval(async () => {
     if ($('#app').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
     try { await loadScreens(); renderScreens(); } catch {}

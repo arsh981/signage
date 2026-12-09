@@ -102,3 +102,6 @@ main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 60px; }
 
 .login-logo { width: 300px; max-width: 80%; margin: 4px auto 0; display: block; }
 .brand-logo { height: 36px; width: auto; }
+.screen-card.dirty { border-color: var(--accent); }
+.save-bar { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 10px; border-radius: 8px; background: var(--panel2); flex-wrap: wrap; }
+.save-bar span { flex: 1; color: var(--muted); font-size: 13px; }
