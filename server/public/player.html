@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signage Player</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+         color: #fff; font: 600 3vw/1.4 system-ui, sans-serif; text-align: center; padding: 5vw; }
+  #msg .code { font-size: 12vw; letter-spacing: 2vw; font-weight: 800; margin: 2vw 0; }
+  #msg small { font-size: 1.8vw; color: #aaa; font-weight: 400; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<video id="v" playsinline autoplay></video>
+<div id="msg">Starting…</div>
+<script>
+// Browser version of the player, for any screen with a web browser (smart TV, PC, Fire TV Silk).
+// The Android app is better: it stores videos offline and starts by itself after a power cut.
+(() => {
+  const v = document.getElementById('v');
+  const msg = document.getElementById('msg');
+  let token = localStorage.getItem('signage_token');
+  let version = null, items = [], idx = 0, muted = true;
+
+  const show = (html) => { msg.innerHTML = html; msg.classList.remove('hidden'); v.classList.add('hidden'); v.pause(); };
+  const hide = () => { msg.classList.add('hidden'); v.classList.remove('hidden'); };
+
+  async function register() {
+    const r = await fetch('/api/device/register', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'Web browser · ' + navigator.userAgent.slice(0, 60) }) });
+    const d = await r.json();
+    token = d.token; localStorage.setItem('signage_token', token);
+  }
+
+  function playIndex(i) {
+    if (!items.length) return;
+    idx = i % items.length;
+    v.loop = items.length === 1;
+    v.muted = muted;
+    v.src = items[idx].url + '?token=' + encodeURIComponent(token);
+    hide();
+    v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+  }
+  v.onended = () => playIndex(idx + 1);
+  v.onerror = () => setTimeout(() => playIndex(idx + 1), 2000);
+
+  async function poll() {
+    try {
+      if (!token) await register();
+      const r = await fetch('/api/device/config', { headers: { Authorization: 'Bearer ' + token, 'X-App-Version': 'web-1.0' } });
+      if (r.status === 404) { token = null; localStorage.removeItem('signage_token'); return poll(); }
+      const c = await r.json();
+      if (!c.paired) {
+        version = null;
+        show(`Screen code<div class="code">${c.code.slice(0, 3)} ${c.code.slice(3)}</div><small>Open your Signage dashboard → Screens → Add screen, and enter this code.</small>`);
+        return;
+      }
+      if (c.playlist.version !== version) {
+        version = c.playlist.version;
+        items = c.playlist.items;
+        muted = c.screen.muted;
+        if (!items.length) show(`${c.screen.name}<br><small>No videos assigned. Choose a playlist for this screen in the dashboard.</small>`);
+        else playIndex(0);
+      }
+    } catch (e) {
+      if (!items.length) show('Can’t reach the server. Retrying…<br><small>Check the internet connection.</small>');
+    }
+  }
+  async function loop() { await poll(); setTimeout(loop, version === null ? 8000 : 30000); }
+  loop();
+  document.addEventListener('click', () => { if (v.muted && !muted) { v.muted = false; } document.documentElement.requestFullscreen?.().catch(() => {}); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signage Dashboard</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- Login -->
+  <section id="login" class="login hidden">
+    <form id="loginForm" class="card login-card">
+      <h1>Signage</h1>
+      <p class="muted">Sign in to manage your screens</p>
+      <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+      <button class="btn primary" type="submit">Sign in</button>
+      <p id="loginError" class="error"></p>
+    </form>
+  </section>
+
+  <!-- App -->
+  <div id="app" class="hidden">
+    <header class="topbar">
+      <div class="brand">Signage</div>
+      <nav class="tabs">
+        <button data-tab="screens" class="tab active">Screens</button>
+        <button data-tab="videos" class="tab">Videos</button>
+        <button data-tab="playlists" class="tab">Playlists</button>
+      </nav>
+      <button id="logout" class="btn ghost small">Sign out</button>
+    </header>
+
+    <main>
+      <!-- Screens -->
+      <section id="tab-screens" class="tabpane">
+        <div class="pane-head">
+          <div>
+            <h2>Screens</h2>
+            <p class="muted">Open the Signage app on a TV. It shows a 6-digit code. Enter it here to connect that screen.</p>
+          </div>
+          <button class="btn primary" id="addScreenBtn">+ Add screen</button>
+        </div>
+        <div id="screensList" class="grid"></div>
+      </section>
+
+      <!-- Videos -->
+      <section id="tab-videos" class="tabpane hidden">
+        <div class="pane-head">
+          <div>
+            <h2>Videos</h2>
+            <p class="muted">MP4 works best (H.264, 1080p). You can export Canva designs as MP4.</p>
+          </div>
+          <label class="btn primary">+ Upload videos
+            <input id="fileInput" type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv" multiple hidden>
+          </label>
+        </div>
+        <div id="dropzone" class="dropzone">Drag video files here to upload</div>
+        <div id="uploads"></div>
+        <div id="videosList" class="grid"></div>
+      </section>
+
+      <!-- Playlists -->
+      <section id="tab-playlists" class="tabpane hidden">
+        <div class="pane-head">
+          <div>
+            <h2>Playlists</h2>
+            <p class="muted">A playlist is the set of videos a screen plays on loop. Changes reach screens within about 30 seconds.</p>
+          </div>
+          <button class="btn primary" id="addPlaylistBtn">+ New playlist</button>
+        </div>
+        <div id="playlistsList"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal hidden">
+    <div class="card modal-card">
+      <h3 id="modalTitle"></h3>
+      <div id="modalBody"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="modalCancel">Cancel</button>
+        <button class="btn primary" id="modalOk">OK</button>
+      </div>
+      <p id="modalError" class="error"></p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
