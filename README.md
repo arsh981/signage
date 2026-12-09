@@ -7,7 +7,9 @@
 3. **Paste it into the signage page:** Shopify admin → **Online Store → Pages → Signage**. Put one link per line, in the order they should play, then Save.
    - Type `[mute]` anywhere on the page to play without sound.
    - Need a different screen to show different videos? Make another page, for example `signage-window`, and point that TV at `attiregeeks.com/pages/signage-window`.
-4. **On the TV:** install the Signage app and open it. When it asks for the address, keep `https://attiregeeks.com/pages/signage` and press Save.
+4. **On the TV:** install the Signage app from
+   **https://github.com/arsh981/signage/releases/latest/download/Signage.apk**
+   (on Fire TV / Google TV, use the free *Downloader* app and type that address). Open it. When it asks for the address, keep `https://attiregeeks.com/pages/signage` and press Save.
 
 The TV checks the page every 30 seconds and saves the videos on the box, so they keep playing without internet. It also starts by itself after a power cut. To open the app menu, press **Back** or **Menu** on the remote.
 
@@ -52,7 +54,7 @@ The app saves every video on the TV box, so it **keeps playing if the internet g
 
 1. In your repository, open the **Actions** tab. If GitHub asks, enable workflows.
 2. Click **Build Android APK**, then **Run workflow**. It runs by itself whenever the app code changes.
-3. Wait about 5 minutes for the green tick. Then open the run and download **Signage-APK** from the bottom of the page. Unzip it to get `Signage.apk`.
+3. Wait about 5 minutes for the green tick. The newest app is then always at https://github.com/arsh981/signage/releases/latest/download/Signage.apk
 
 *If you have Android Studio, you can instead open the `android` folder and choose Build → Build APK(s).*
 

@@ -9,6 +9,9 @@ on:
       - "android/**"
       - ".github/workflows/build-apk.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -32,3 +35,13 @@ jobs:
         with:
           name: Signage-APK
           path: Signage.apk
+
+      # Publishes the app at a fixed address you can type on the TV:
+      # https://github.com/arsh981/signage/releases/latest/download/Signage.apk
+      - name: Publish to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "app-${{ github.run_number }}" Signage.apk \
+            --title "Signage app (build ${{ github.run_number }})" \
+            --notes "Install Signage.apk on the TV box." --latest
