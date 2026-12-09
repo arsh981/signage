@@ -14,9 +14,9 @@ Save, and the TVs showing that screen update within about 30 seconds. To add ano
 **Uploading new videos:** Shopify admin → **Content → Files** → Upload (MP4 works best; Canva: Share → Download → MP4). Or upload straight from the *Videos → Add* picker.
 
 **Setting up a TV**
-1. Install the app from **https://github.com/arsh981/signage/releases/latest/download/Signage.apk**
+1. Install the app from **https://github.com/arsh981/signage/releases/latest/download/SignageGeeks.apk**
    (Fire TV / Google TV: use the free *Downloader* app and type that address).
-2. Open **Signage**. The address `https://attiregeeks.com/pages/signage` is already filled in: press **Save**.
+2. Open **SignageGeeks**. The address `https://attiregeeks.com/pages/signage` is already filled in: press **Save**.
 3. If you have more than one screen entry, the TV asks **"Which screen is this TV?"**: pick one.
 4. Allow "Display over other apps" when asked, so it starts by itself after a power cut.
 
@@ -63,7 +63,7 @@ The app saves every video on the TV box, so it **keeps playing if the internet g
 
 1. In your repository, open the **Actions** tab. If GitHub asks, enable workflows.
 2. Click **Build Android APK**, then **Run workflow**. It runs by itself whenever the app code changes.
-3. Wait about 5 minutes for the green tick. The newest app is then always at https://github.com/arsh981/signage/releases/latest/download/Signage.apk
+3. Wait about 5 minutes for the green tick. The newest app is then always at https://github.com/arsh981/signage/releases/latest/download/SignageGeeks.apk
 
 *If you have Android Studio, you can instead open the `android` folder and choose Build → Build APK(s).*
 
@@ -91,7 +91,7 @@ Railway charges a small monthly fee based on usage. Check its current pricing.
 1. **Install the APK** on the TV box. Turn on "Install unknown apps" for the app you install from. Common ways to install:
    - **Fire TV / Google TV:** install the free **Downloader** app and enter the link to your APK. You can also copy the APK with a USB stick or the "Send Files to TV" app.
    - **Android tablet:** open the APK file and tap Install.
-2. Open **Signage**. The first time, it asks for the server address. `https://signage.attiregeeks.com` is already filled in. Press **Save**.
+2. Open **SignageGeeks**. The first time, it asks for the server address. `https://signage.attiregeeks.com` is already filled in. Press **Save**.
 3. When asked, allow **"Display over other apps"**. This lets the app start by itself after the box is switched on.
 4. The TV now shows a **6-digit code**. On the website, go to **Screens → Add screen**, enter the code, give the screen a name (for example "Meat counter"), and pick a playlist.
 

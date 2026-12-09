@@ -79,7 +79,7 @@ class Api(base: String, private val appVersion: String) {
         conn.instanceFollowRedirects = true
         conn.connectTimeout = 15_000
         conn.readTimeout = 30_000
-        conn.setRequestProperty("User-Agent", "SignagePlayer/$appVersion (Android)")
+        conn.setRequestProperty("User-Agent", "SignageGeeks/$appVersion (Android)")
         conn.setRequestProperty("Cache-Control", "no-cache")
         try {
             val code = conn.responseCode

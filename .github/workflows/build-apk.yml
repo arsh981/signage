@@ -1,4 +1,4 @@
-# Builds the Android app (Signage.apk) on GitHub's computers, every time the
+# Builds the Android app (SignageGeeks.apk) on GitHub's computers, every time the
 # android/ folder changes, or when you click "Run workflow" on the Actions tab.
 name: Build Android APK
 
@@ -29,19 +29,19 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../Signage.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../SignageGeeks.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Signage-APK
-          path: Signage.apk
+          name: SignageGeeks-APK
+          path: SignageGeeks.apk
 
       # Publishes the app at a fixed address you can type on the TV:
-      # https://github.com/arsh981/signage/releases/latest/download/Signage.apk
+      # https://github.com/arsh981/signage/releases/latest/download/SignageGeeks.apk
       - name: Publish to Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "app-${{ github.run_number }}" Signage.apk \
-            --title "Signage app (build ${{ github.run_number }})" \
-            --notes "Install Signage.apk on the TV box." --latest
+          gh release create "app-${{ github.run_number }}" SignageGeeks.apk \
+            --title "SignageGeeks app (build ${{ github.run_number }})" \
+            --notes "Install SignageGeeks.apk on the TV box." --latest

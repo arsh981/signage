@@ -506,7 +506,7 @@ class MainActivity : Activity() {
             "Close menu",
         )
         AlertDialog.Builder(this)
-            .setTitle("Signage ${BuildConfig.VERSION_NAME} · ${prefs.serverUrl}")
+            .setTitle("SignageGeeks ${BuildConfig.VERSION_NAME} · ${prefs.serverUrl}")
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> { syncNow(); toast("Checking…") }
@@ -568,7 +568,7 @@ class MainActivity : Activity() {
         prefs.askedOverlay = true
         AlertDialog.Builder(this)
             .setTitle("Start automatically")
-            .setMessage("So the videos start by themselves when the TV or box is switched on, allow Signage to \"Display over other apps\" on the next screen.")
+            .setMessage("So the videos start by themselves when the TV or box is switched on, allow SignageGeeks to \"Display over other apps\" on the next screen.")
             .setPositiveButton("Open settings") { _, _ -> openOverlaySettings() }
             .setNegativeButton("Not now", null)
             .show()
