@@ -135,6 +135,17 @@
     '<option value="">— Nothing (blank screen) —</option>' +
     (state.playlists.length ? '<optgroup label="Playlists">' + state.playlists.map((p) => `<option value="pl:${p.id}" ${p.id === playlistId && !mediaId ? 'selected' : ''}>▶ ${esc(p.name)}</option>`).join('') + '</optgroup>' : '') +
     (state.videos.length ? '<optgroup label="Single video or image">' + state.videos.map((v) => `<option value="m:${v.id}" ${v.id === mediaId ? 'selected' : ''}>${v.kind === 'image' ? '🖼' : '🎬'} ${esc(v.name)}</option>`).join('') + '</optgroup>' : '');
+  // Screen's own list of videos/images (older single pick counts as a list of one).
+  const customItems = (s) => (s.items && s.items.length ? s.items : s.media_id ? [s.media_id] : []);
+  const customOpen = new Set(); // screens where "custom" was just picked but nothing added yet
+  const screenOptions = (s) => {
+    const custom = customItems(s).length > 0 || customOpen.has(s.id);
+    return '<option value="">— Nothing (blank screen) —</option>' +
+      (state.playlists.length ? '<optgroup label="Playlists">' +
+        state.playlists.map((p) => `<option value="pl:${p.id}" ${!custom && p.id === s.playlist_id ? 'selected' : ''}>▶ ${esc(p.name)}</option>`).join('') + '</optgroup>' : '') +
+      `<option value="custom" ${custom ? 'selected' : ''}>🎞 Pick videos &amp; images for this screen…</option>`;
+  };
+  const mediaLabel = (v) => v ? (v.kind === 'image' ? '🖼 ' : '🎬 ') + esc(v.name) + (v.kind === 'image' ? ` <span class="muted">(${v.duration || 10} s)</span>` : '') : '(deleted)';
   const parsePlay = (val) => ({
     playlist_id: val && val.startsWith('pl:') ? val.slice(3) : null,
     media_id: val && val.startsWith('m:') ? val.slice(2) : null,
@@ -201,7 +212,7 @@
 
   // ---------- data ----------
   async function loadScreens() {
-    state.screens = check(await sb.from('screens').select('id,name,playlist_id,media_id,muted,model,app_version,last_seen,paired_at').order('paired_at'));
+    state.screens = check(await sb.from('screens').select('id,name,playlist_id,media_id,items,muted,model,app_version,last_seen,paired_at').order('paired_at'));
   }
   let account = null;
   async function loadAccount() {
@@ -230,7 +241,13 @@
           <span class="status"><span class="dot ${isOnline(s) ? 'on' : ''}"></span>${isOnline(s) ? 'Online' : 'Offline · ' + ago(s.last_seen)}</span></div>
         <div class="meta">${esc(s.model || 'Unknown device')}${s.app_version ? ' · app ' + esc(s.app_version) : ''}</div>
         <label class="field">Playing</label>
-        <select class="pl-select">${playOptions(s.playlist_id, s.media_id)}</select>
+        <select class="pl-select">${screenOptions(s)}</select>
+        ${customItems(s).length || customOpen.has(s.id) ? (() => { const it = customItems(s); return `
+        <ul class="pl-items">${it.map((mid, i) => `<li><span class="num">${i + 1}</span><span class="title">${mediaLabel(state.videos.find((x) => x.id === mid))}</span>
+          <button class="icon-btn up" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="Move up">▲</button>
+          <button class="icon-btn down" data-i="${i}" ${i === it.length - 1 ? 'disabled' : ''} title="Move down">▼</button>
+          <button class="icon-btn del" data-i="${i}" title="Remove">✕</button></li>`).join('') || '<li class="muted">Nothing yet. Add videos or images below.</li>'}</ul>
+        <div class="pl-add"><select class="add-select"><option value="">+ Add a video or image…</option>${state.videos.map((v) => `<option value="${v.id}">${v.kind === 'image' ? '🖼' : '🎬'} ${esc(v.name)}</option>`).join('')}</select></div>`; })() : ''}
         <label class="check"><input type="checkbox" class="mute" ${s.muted ? 'checked' : ''}> Mute sound</label>
         <div class="actions">
           <button class="btn small rename">Rename</button>
@@ -241,7 +258,17 @@
       const id = card.dataset.id;
       const s = state.screens.find((x) => x.id === id);
       const upd = async (patch, msg) => { try { check(await sb.from('screens').update(patch).eq('id', id)); toast(msg); refresh(); } catch (e) { toast(e.message); } };
-      card.querySelector('.pl-select').onchange = (e) => upd(parsePlay(e.target.value), 'Saved. The TV switches within 30 seconds');
+      card.querySelector('.pl-select').onchange = (e) => {
+        if (e.target.value === 'custom') { customOpen.add(id); renderScreens(); return; }
+        customOpen.delete(id);
+        upd({ ...parsePlay(e.target.value), items: [] }, 'Saved. The TV switches within 30 seconds');
+      };
+      const setItems = (items) => { if (items.length) customOpen.delete(id); else customOpen.add(id); upd({ items, media_id: null, playlist_id: null }, 'Saved. The TV updates within 30 seconds'); };
+      const addSel = card.querySelector('.add-select');
+      if (addSel) addSel.onchange = (e) => { if (e.target.value) setItems([...customItems(s), e.target.value]); };
+      card.querySelectorAll('.up').forEach((b) => (b.onclick = () => { const it = [...customItems(s)], i = +b.dataset.i; [it[i - 1], it[i]] = [it[i], it[i - 1]]; setItems(it); }));
+      card.querySelectorAll('.down').forEach((b) => (b.onclick = () => { const it = [...customItems(s)], i = +b.dataset.i; [it[i + 1], it[i]] = [it[i], it[i + 1]]; setItems(it); }));
+      card.querySelectorAll('.del').forEach((b) => (b.onclick = () => { const it = [...customItems(s)]; it.splice(+b.dataset.i, 1); setItems(it); }));
       card.querySelector('.mute').onchange = (e) => upd({ muted: e.target.checked }, 'Saved');
       card.querySelector('.rename').onclick = () => modal('Rename screen', `<input id="m_name" value="${esc(s.name)}">`,
         async () => { check(await sb.from('screens').update({ name: $('#m_name').value.trim() || s.name }).eq('id', id)); refresh(); });
@@ -275,12 +302,20 @@
         async () => { check(await sb.from('videos').update({ name: $('#m_name').value.trim() || v.name }).eq('id', id)); refresh(); });
       card.querySelector('.playon').onclick = () => {
         if (!state.screens.length) { toast('Add a screen first (Screens tab)'); return; }
-        modal(`Play “${v.name}” on…`, `<p class="muted">Pick the screens that should show only this ${v.kind === 'image' ? 'image' : 'video'}. It loops until you change it.</p>` +
-          state.screens.map((sc) => `<label class="check"><input type="checkbox" class="pick" value="${sc.id}" ${sc.media_id === id ? 'checked' : ''}> ${esc(sc.name)}</label>`).join(''),
+        modal(`Play “${v.name}” on…`, `<label class="check"><input type="radio" name="m_mode" value="add" checked> Add it to what the screen plays (after the others)</label>
+          <label class="check"><input type="radio" name="m_mode" value="only"> Play only this ${v.kind === 'image' ? 'image' : 'video'}</label>
+          <p class="muted" style="margin-top:14px">Screens:</p>` +
+          state.screens.map((sc) => `<label class="check"><input type="checkbox" class="pick" value="${sc.id}" ${customItems(sc).includes(id) ? 'checked' : ''}> ${esc(sc.name)}</label>`).join(''),
           async () => {
             const ids = [...document.querySelectorAll('#modalBody .pick:checked')].map((c) => c.value);
             if (!ids.length) throw new Error('Pick at least one screen');
-            check(await sb.from('screens').update({ media_id: id, playlist_id: null }).in('id', ids));
+            const only = document.querySelector('#modalBody input[name="m_mode"]:checked').value === 'only';
+            for (const sid of ids) {
+              const sc = state.screens.find((x) => x.id === sid);
+              const cur = customItems(sc);
+              const items = only ? [id] : cur.includes(id) ? cur : [...cur, id];
+              check(await sb.from('screens').update({ items, media_id: null, playlist_id: null }).eq('id', sid));
+            }
             toast('Done. The TV switches within 30 seconds'); refresh();
           }, 'Play now');
       };
@@ -309,7 +344,7 @@
     el.innerHTML = state.playlists.map((p) => {
       const d = drafts[p.id] || { name: p.name, items: [...(p.items || [])] };
       const dirty = !!drafts[p.id];
-      const used = state.screens.filter((s) => s.playlist_id === p.id && !s.media_id).map((s) => s.name);
+      const used = state.screens.filter((s) => s.playlist_id === p.id && !customItems(s).length).map((s) => s.name);
       const total = d.items.reduce((t, id) => t + ((state.videos.find((v) => v.id === id) || {}).duration || 0), 0);
       return `
       <div class="card playlist" data-id="${p.id}">
