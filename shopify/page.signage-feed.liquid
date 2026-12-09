@@ -1,0 +1,31 @@
+{%- comment -%}
+  Signage feed for the TV app. Lives in the theme as templates/page.signage-feed.liquid.
+  The app reads https://attiregeeks.com/pages/signage?view=signage-feed
+  Data comes from Shopify admin → Content → Metaobjects → Signage screens
+  (fields: name, videos [list of video files], mute [true/false]).
+{%- endcomment -%}
+{%- layout none -%}
+{
+  "screens": [
+  {%- for s in shop.metaobjects.signage_screen.values -%}
+    {
+      "handle": {{ s.system.handle | json }},
+      "name": {{ s.name.value | default: s.system.handle | json }},
+      "muted": {% if s.mute.value == true %}true{% else %}false{% endif %},
+      "videos": [
+      {%- for v in s.videos.value -%}
+        {%- assign best = v.sources.first -%}
+        {%- assign best_h = 0 -%}
+        {%- for src in v.sources -%}
+          {%- if src.format == 'mp4' and src.height > best_h -%}
+            {%- assign best = src -%}
+            {%- assign best_h = src.height -%}
+          {%- endif -%}
+        {%- endfor -%}
+        { "id": {{ v.id | json }}, "url": {{ best.url | json }} }{%- unless forloop.last -%},{%- endunless -%}
+      {%- endfor -%}
+      ]
+    }{%- unless forloop.last -%},{%- endunless -%}
+  {%- endfor -%}
+  ]
+}

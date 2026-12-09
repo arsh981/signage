@@ -263,9 +263,65 @@ class MainActivity : Activity() {
 
     private fun isPageMode(url: String) = url.contains("/pages/")
 
-    /** Runs on the background thread. Reads the video links from the page and plays them in order. */
+    /**
+     * Runs on the background thread. First asks the theme for the "Signage screens" list
+     * (page?view=signage-feed, built from Shopify admin → Content → Metaobjects).
+     * If the theme doesn't have it, falls back to video links pasted into the page.
+     */
     private fun doPageSync(pageUrl: String) {
         val api = Api(pageUrl, BuildConfig.VERSION_NAME)
+        val feedUrl = pageUrl.substringBefore('?') + "?view=signage-feed&t=" + (System.currentTimeMillis() / 30_000)
+        val feed: JSONObject? = try {
+            val text = api.fetchText(feedUrl).trim()
+            if (text.startsWith("{")) JSONObject(text) else null
+        } catch (e: Exception) {
+            null
+        }
+        val screens = feed?.optJSONArray("screens")
+        if (screens != null) {
+            syncFromFeed(api, pageUrl, screens)
+        } else {
+            syncFromLinks(api, pageUrl)
+        }
+    }
+
+    private fun syncFromFeed(api: Api, pageUrl: String, screens: JSONArray) {
+        if (screens.length() == 0) {
+            main.post {
+                if (running) {
+                    stopPlayback()
+                    showMessage("No screens yet.\n\nIn Shopify admin go to Content → Metaobjects → Signage screens\nand add one.")
+                }
+            }
+            return
+        }
+        var chosen: JSONObject? = null
+        for (i in 0 until screens.length()) {
+            val o = screens.optJSONObject(i) ?: continue
+            if (o.optString("handle") == prefs.screenHandle) chosen = o
+        }
+        if (chosen == null && screens.length() == 1) {
+            chosen = screens.optJSONObject(0)
+            prefs.screenHandle = chosen?.optString("handle") ?: ""
+        }
+        if (chosen == null) {
+            main.post { askWhichScreen(screens) }
+            return
+        }
+
+        val videos = chosen.optJSONArray("videos") ?: JSONArray()
+        val urls = ArrayList<String>()
+        for (i in 0 until videos.length()) {
+            var u = videos.optJSONObject(i)?.optString("url") ?: continue
+            if (u.isBlank()) continue
+            if (u.startsWith("//")) u = "https:$u"
+            urls.add(u)
+        }
+        playUrls(api, chosen.optString("name").ifBlank { "This screen" }, urls, chosen.optBoolean("muted"))
+    }
+
+    /** Fallback: video links pasted straight into the page's text. */
+    private fun syncFromLinks(api: Api, pageUrl: String) {
         val html = api.fetchText(pageUrl)
         // Only look inside the page's main content, so header/footer videos are ignored.
         val start = html.indexOf("<main")
@@ -281,18 +337,43 @@ class MainActivity : Activity() {
             // A pasted link usually appears twice in the HTML (link + text): keep it once.
             if (urls.isEmpty() || urls[urls.size - 1] != u) urls.add(u)
         }
+        playUrls(api, Uri.parse(pageUrl).lastPathSegment ?: "This screen", urls, muted)
+    }
 
+    private fun playUrls(api: Api, name: String, urls: List<String>, muted: Boolean) {
         val items = JSONArray()
         for (u in urls) {
-            val ext = u.substringBefore('?').substringAfterLast('.').lowercase()
+            var ext = u.substringBefore('?').substringAfterLast('.').lowercase()
+            if (!Regex("^[a-z0-9]{1,5}$").matches(ext)) ext = "mp4"
             items.put(JSONObject().put("id", sha1(u).take(20)).put("ext", ext).put("size", 0).put("url", u))
         }
-        val name = Uri.parse(pageUrl).lastPathSegment ?: "This screen"
         val cfg = JSONObject()
             .put("paired", true)
             .put("screen", JSONObject().put("name", name).put("muted", muted))
             .put("playlist", JSONObject().put("version", sha1(urls.joinToString("\n") + muted).take(16)).put("items", items))
         downloadAndApply(api, null, cfg)
+    }
+
+    private var choosingScreen = false
+
+    /** Shown on the TV when the shop has several screens and this TV hasn't picked one yet. */
+    private fun askWhichScreen(screens: JSONArray) {
+        if (!running || choosingScreen || isFinishing) return
+        choosingScreen = true
+        stopPlayback()
+        showMessage("Choose which screen this TV is.")
+        val names = Array(screens.length()) { i -> screens.optJSONObject(i)?.optString("name")?.ifBlank { null } ?: "Screen ${i + 1}" }
+        AlertDialog.Builder(this)
+            .setTitle("Which screen is this TV?")
+            .setItems(names) { _, which ->
+                prefs.screenHandle = screens.optJSONObject(which)?.optString("handle") ?: ""
+                prefs.lastConfig = null
+                showMessage("Loading ${names[which]}…")
+                syncNow()
+            }
+            .setOnDismissListener { choosingScreen = false }
+            .setCancelable(false)
+            .show()
     }
 
     private fun sha1(text: String): String =
@@ -332,7 +413,7 @@ class MainActivity : Activity() {
             playingVersion = version
             val name = screen?.optString("name")?.takeIf { it.isNotBlank() } ?: "This screen"
             showMessage(
-                if (items.isEmpty() && isPageMode(prefs.serverUrl)) "No videos yet.\n\nPaste video links into the page:\n${prefs.serverUrl}"
+                if (items.isEmpty() && isPageMode(prefs.serverUrl)) "$name has no videos yet.\n\nAdd videos to it in Shopify admin →\nContent → Metaobjects → Signage screens."
                 else if (items.isEmpty()) "$name is connected.\n\nChoose a playlist for it in the dashboard."
                 else "Getting videos ready…"
             )
@@ -418,6 +499,7 @@ class MainActivity : Activity() {
         val options = arrayOf(
             "Check for changes now",
             "Change page / server address",
+            "Choose which screen this TV is",
             "Disconnect this screen (shows a new code)",
             "Allow auto-start after power on",
             "Exit app",
@@ -430,6 +512,13 @@ class MainActivity : Activity() {
                     0 -> { syncNow(); toast("Checking…") }
                     1 -> askServerUrl(firstRun = false)
                     2 -> {
+                        prefs.screenHandle = ""
+                        prefs.lastConfig = null
+                        stopPlayback()
+                        showMessage("Loading screens…")
+                        syncNow()
+                    }
+                    3 -> {
                         prefs.token = null
                         prefs.lastConfig = null
                         stopPlayback()
@@ -437,8 +526,8 @@ class MainActivity : Activity() {
                         showMessage("Getting a new code…")
                         syncNow()
                     }
-                    3 -> openOverlaySettings()
-                    4 -> finishAndRemoveTask()
+                    4 -> openOverlaySettings()
+                    5 -> finishAndRemoveTask()
                 }
             }
             .show()

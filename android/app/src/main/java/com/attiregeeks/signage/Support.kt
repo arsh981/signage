@@ -27,6 +27,11 @@ class Prefs(ctx: Context) {
         get() = sp.getString("lastConfig", null)
         set(v) { sp.edit().putString("lastConfig", v).apply() }
 
+    /** Which "Signage screen" entry (Shopify metaobject handle) this TV plays. */
+    var screenHandle: String
+        get() = sp.getString("screenHandle", "") ?: ""
+        set(v) { sp.edit().putString("screenHandle", v).apply() }
+
     var askedOverlay: Boolean
         get() = sp.getBoolean("askedOverlay", false)
         set(v) { sp.edit().putBoolean("askedOverlay", v).apply() }
