@@ -14,7 +14,7 @@ android {
         versionCode = 1
         versionName = "1.0"
         // Address the app suggests the first time it opens. You can still type another one on the TV.
-        buildConfigField("String", "DEFAULT_SERVER", "\"https://signage.attiregeeks.com\"")
+        buildConfigField("String", "DEFAULT_SERVER", "\"https://attiregeeks.com/pages/signage\"")
     }
 
     buildFeatures {

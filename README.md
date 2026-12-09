@@ -1,4 +1,25 @@
-# Signage: your own digital signage platform
+# Signage: videos on your shop TVs
+
+## The simple way: Shopify only (no extra hosting)
+
+1. **Upload a video:** Shopify admin → **Content → Files** → Upload. Use MP4 if you can (Canva: Share → Download → MP4).
+2. **Copy its link:** click the uploaded file and copy its link (it starts with `https://cdn.shopify.com/videos/...`).
+3. **Paste it into the signage page:** Shopify admin → **Online Store → Pages → Signage**. Put one link per line, in the order they should play, then Save.
+   - Type `[mute]` anywhere on the page to play without sound.
+   - Need a different screen to show different videos? Make another page, for example `signage-window`, and point that TV at `attiregeeks.com/pages/signage-window`.
+4. **On the TV:** install the Signage app and open it. When it asks for the address, keep `https://attiregeeks.com/pages/signage` and press Save.
+
+The TV checks the page every 30 seconds and saves the videos on the box, so they keep playing without internet. It also starts by itself after a power cut. To open the app menu, press **Back** or **Menu** on the remote.
+
+The page isn't in your shop's menu, so customers won't see it unless they have the link.
+
+---
+
+# Advanced: your own dashboard server (optional)
+
+Everything below is only needed if you later want the full dashboard, with pairing codes, online status and playlists per screen. It needs a host such as Railway.
+
+## Signage dashboard
 
 Show your videos on TVs (in the shop, the window, the counter) and change them from any phone or computer.
 

@@ -35,14 +35,19 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Full-screen signage player.
+ * Full-screen signage player. Two ways to get videos:
+ *  - Shopify page mode (address contains "/pages/"): reads video links pasted into a web page,
+ *    e.g. https://attiregeeks.com/pages/signage, and plays them in order. Write [mute] on the page for no sound.
+ *  - Dashboard mode (any other address): uses the Signage dashboard server with pairing codes.
  *  - First run: asks for the server address, then shows a 6-digit code to enter in the dashboard.
  *  - Once connected: downloads the playlist's videos and plays them on a loop.
  *  - Checks the server every 30 seconds for changes; keeps playing offline from local storage.
@@ -197,7 +202,7 @@ class MainActivity : Activity() {
         val server = prefs.serverUrl
         io.execute {
             try {
-                doSync(server, allowReRegister = true)
+                if (isPageMode(server)) doPageSync(server) else doSync(server, allowReRegister = true)
             } catch (e: Exception) {
                 main.post {
                     if (running && playingVersion == null) {
@@ -235,6 +240,11 @@ class MainActivity : Activity() {
             return
         }
 
+        downloadAndApply(api, token, cfg)
+    }
+
+    /** Runs on the background thread: fetches any missing videos, then switches the screen over. */
+    private fun downloadAndApply(api: Api, token: String?, cfg: JSONObject) {
         val items = parseItems(cfg)
         items.forEachIndexed { i, item ->
             if (!cache.has(item)) {
@@ -248,6 +258,46 @@ class MainActivity : Activity() {
         prefs.lastConfig = json
         main.post { applyConfig(json, fromCache = false) }
     }
+
+    // ---------------------------------------------------------------- Shopify page mode
+
+    private fun isPageMode(url: String) = url.contains("/pages/")
+
+    /** Runs on the background thread. Reads the video links from the page and plays them in order. */
+    private fun doPageSync(pageUrl: String) {
+        val api = Api(pageUrl, BuildConfig.VERSION_NAME)
+        val html = api.fetchText(pageUrl)
+        // Only look inside the page's main content, so header/footer videos are ignored.
+        val start = html.indexOf("<main")
+        val end = html.lastIndexOf("</main>")
+        val region = if (start >= 0 && end > start) html.substring(start, end) else html
+        val muted = region.contains("[mute]", ignoreCase = true)
+
+        val rx = Regex("""(?:https?:)?//[^\s"'<>]+?\.(?:mp4|m4v|mov|webm)(?:\?[^\s"'<>]*)?""", RegexOption.IGNORE_CASE)
+        val urls = ArrayList<String>()
+        for (m in rx.findAll(region)) {
+            var u = m.value.replace("&amp;", "&")
+            if (u.startsWith("//")) u = "https:$u"
+            // A pasted link usually appears twice in the HTML (link + text): keep it once.
+            if (urls.isEmpty() || urls[urls.size - 1] != u) urls.add(u)
+        }
+
+        val items = JSONArray()
+        for (u in urls) {
+            val ext = u.substringBefore('?').substringAfterLast('.').lowercase()
+            items.put(JSONObject().put("id", sha1(u).take(20)).put("ext", ext).put("size", 0).put("url", u))
+        }
+        val name = Uri.parse(pageUrl).lastPathSegment ?: "This screen"
+        val cfg = JSONObject()
+            .put("paired", true)
+            .put("screen", JSONObject().put("name", name).put("muted", muted))
+            .put("playlist", JSONObject().put("version", sha1(urls.joinToString("\n") + muted).take(16)).put("items", items))
+        downloadAndApply(api, null, cfg)
+    }
+
+    private fun sha1(text: String): String =
+        MessageDigest.getInstance("SHA-1").digest(text.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
 
     private fun parseItems(cfg: JSONObject): List<VideoInfo> {
         val arr = cfg.optJSONObject("playlist")?.optJSONArray("items") ?: return emptyList()
@@ -282,7 +332,8 @@ class MainActivity : Activity() {
             playingVersion = version
             val name = screen?.optString("name")?.takeIf { it.isNotBlank() } ?: "This screen"
             showMessage(
-                if (items.isEmpty()) "$name is connected.\n\nChoose a playlist for it in the dashboard."
+                if (items.isEmpty() && isPageMode(prefs.serverUrl)) "No videos yet.\n\nPaste video links into the page:\n${prefs.serverUrl}"
+                else if (items.isEmpty()) "$name is connected.\n\nChoose a playlist for it in the dashboard."
                 else "Getting videos ready…"
             )
             return
@@ -366,7 +417,7 @@ class MainActivity : Activity() {
         if (isFinishing) return
         val options = arrayOf(
             "Check for changes now",
-            "Change server address",
+            "Change page / server address",
             "Disconnect this screen (shows a new code)",
             "Allow auto-start after power on",
             "Exit app",
@@ -404,8 +455,8 @@ class MainActivity : Activity() {
         box.addView(input)
 
         AlertDialog.Builder(this)
-            .setTitle("Server address")
-            .setMessage("The web address of your Signage dashboard.")
+            .setTitle("Video page address")
+            .setMessage("Your Shopify signage page (for example attiregeeks.com/pages/signage), or a Signage dashboard address.")
             .setView(box)
             .setCancelable(!firstRun)
             .setPositiveButton("Save") { _, _ ->

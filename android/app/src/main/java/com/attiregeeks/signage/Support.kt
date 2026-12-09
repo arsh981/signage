@@ -50,8 +50,11 @@ class Api(base: String, private val appVersion: String) {
 
     fun config(token: String): Response = request("GET", "/api/device/config", token, null)
 
-    fun download(path: String, token: String, dest: File) {
-        val conn = open(path, token)
+    /** Downloads a video. [pathOrUrl] is a server path ("/api/...") or a full web address. */
+    fun download(pathOrUrl: String, token: String?, dest: File) {
+        val absolute = pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://")
+        val conn = if (absolute) URL(pathOrUrl).openConnection() as HttpURLConnection else open(pathOrUrl, token)
+        conn.instanceFollowRedirects = true
         conn.connectTimeout = 20_000
         conn.readTimeout = 60_000
         try {
@@ -60,6 +63,24 @@ class Api(base: String, private val appVersion: String) {
             conn.inputStream.use { input ->
                 FileOutputStream(dest).use { out -> input.copyTo(out, 64 * 1024) }
             }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /** Reads a web page (used for Shopify page mode). */
+    fun fetchText(url: String): String {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.instanceFollowRedirects = true
+        conn.connectTimeout = 15_000
+        conn.readTimeout = 30_000
+        conn.setRequestProperty("User-Agent", "SignagePlayer/$appVersion (Android)")
+        conn.setRequestProperty("Cache-Control", "no-cache")
+        try {
+            val code = conn.responseCode
+            if (code == 404) throw IOException("Page not found (check the page address and that the page is visible)")
+            if (code != 200) throw IOException("Could not open the page (HTTP $code)")
+            return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
             conn.disconnect()
         }
@@ -110,7 +131,7 @@ class MediaCache(ctx: Context) {
         return f.exists() && (item.size <= 0 || f.length() == item.size)
     }
 
-    fun download(api: Api, token: String, item: VideoInfo) {
+    fun download(api: Api, token: String?, item: VideoInfo) {
         val part = File(dir, "${item.id}.part")
         part.delete()
         try {
