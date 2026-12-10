@@ -5,6 +5,20 @@
   "buildCommand": "sh hub/build.sh",
   "outputDirectory": "public",
   "redirects": [
-    { "source": "/signage", "destination": "/signage/", "permanent": false }
+    {
+      "source": "/signage",
+      "destination": "/signage/",
+      "permanent": false
+    },
+    {
+      "source": "/loyalty",
+      "destination": "https://attiregeeks.com/pages/loyalty",
+      "permanent": false
+    },
+    {
+      "source": "/loyalty/scanner",
+      "destination": "https://attiregeeks.com/pages/loyalty-scanner",
+      "permanent": false
+    }
   ]
 }
