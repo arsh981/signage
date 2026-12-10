@@ -45,7 +45,7 @@
         <div class="pane-head">
           <div><h2>Screens</h2>
           <p class="muted">Open the SignageGeeks app on a TV. It shows a 6-digit code. Click “Add screen” and type it in.</p>
-            <p class="muted">No app yet? On the TV, open the <i>Downloader</i> app and type <b>attiregeeks.com/apk</b>, or <a href="https://attiregeeks.com/apk">download it here</a>.</p>
+            <p class="muted">No app yet? On the TV, open the <i>Downloader</i> app and type <b>hub.attiregeeks.com/apk</b>, or <a href="https://hub.attiregeeks.com/apk">download it here</a>.</p>
             <p class="note">📱 <b>Android only:</b> the app works on Android TVs and Android boxes (Google TV, Fire TV, X96Q and similar). It does not run on Samsung, LG, Roku or Apple TV, so plug an Android box into those.</p></div>
           <button class="btn primary" id="addScreenBtn">+ Add screen</button>
         </div>

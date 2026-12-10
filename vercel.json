@@ -19,6 +19,11 @@
       "source": "/loyalty/scanner",
       "destination": "/loyalty/scanner/",
       "permanent": false
+    },
+    {
+      "source": "/apk",
+      "destination": "https://github.com/arsh981/signage/releases/latest/download/SignageGeeks.apk",
+      "permanent": false
     }
   ]
 }
