@@ -5,6 +5,9 @@
   const MAX_MB = 50; // Supabase free plan upload limit per file
   const LOGO = (cfg.assetBase || 'https://arsh981.github.io/signage/dashboard/') + 'logo-white.png';
   const ONLINE_MS = 90 * 1000;
+  // Set when the dashboard runs outside Shopify (e.g. hub.attiregeeks.com/signage/). Checkout and
+  // account pages then open on the shop, because Shopify's cart only works on its own domain.
+  const SHOP = (cfg.shopUrl || '').replace(/\/$/, '');
 
   // ---------- page skeleton ----------
   document.title = 'SignageGeeks Dashboard';
@@ -445,6 +448,7 @@
   ];
   const planQty = { single: 1, pack5: 1 };
   async function buyPlan(plan, qty, btn) {
+    if (SHOP) { window.open(SHOP + '/pages/signage-dashboard#billing', '_blank', 'noopener'); return; }
     const label = btn.textContent;
     btn.disabled = true; btn.textContent = 'Opening checkout…';
     try {
@@ -492,9 +496,9 @@
         <p>Screens: <b>${a.screens_used}</b> of ${a.status === 'owner' ? 'unlimited' : a.max_screens} · Storage: <b>${fmtSize(a.used_bytes)}</b> of ${fmtSize(a.quota_bytes)}</p>
         ${a.status === 'owner' ? '' : `
         <div class="pay-steps">
-          ${a.status === 'active' ? `<p class="muted">Want a different plan? Cancel your current subscription first in <a href="/account" target="_blank" rel="noopener">your AttireGeeks account</a>, then buy the new one below.</p>` : ''}
+          ${a.status === 'active' ? `<p class="muted">Want a different plan? Cancel your current subscription first in <a href="${SHOP}/account" target="_blank" rel="noopener">your AttireGeeks account</a>, then buy the new one below.</p>` : ''}
           <div class="plans">${PLANS.map(planCard).join('')}</div>
-          <p class="muted">💳 Billed automatically every month until you cancel. Cancel anytime in <a href="/account" target="_blank" rel="noopener">your AttireGeeks account</a> → Subscriptions; your screens keep working until the end of the month you paid for.</p>
+          <p class="muted">💳 Billed automatically every month until you cancel. Cancel anytime in <a href="${SHOP}/account" target="_blank" rel="noopener">your AttireGeeks account</a> → Subscriptions; your screens keep working until the end of the month you paid for.</p>
           <p class="muted">At checkout, use this same email: <b>${esc(a.email)}</b>. Your account updates within a minute after payment. Each screen adds 1 GB of storage.</p>
         </div>`}
       </div>`;

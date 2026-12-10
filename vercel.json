@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "sh hub/build.sh",
+  "outputDirectory": "public",
+  "redirects": [
+    { "source": "/signage", "destination": "/signage/", "permanent": false }
+  ]
+}
