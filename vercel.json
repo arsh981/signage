@@ -12,12 +12,12 @@
     },
     {
       "source": "/loyalty",
-      "destination": "https://attiregeeks.com/pages/loyalty",
+      "destination": "/loyalty/",
       "permanent": false
     },
     {
       "source": "/loyalty/scanner",
-      "destination": "https://attiregeeks.com/pages/loyalty-scanner",
+      "destination": "/loyalty/scanner/",
       "permanent": false
     }
   ]
