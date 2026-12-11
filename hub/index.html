@@ -4,61 +4,190 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Geeks Hub · Tools for local businesses</title>
-<meta name="description" content="SignageGeeks, LoyaltyGeeks and OrderGeeks: simple tools for local shops, by AttireGeeks.">
+<meta name="description" content="SignageGeeks and LoyaltyGeeks: digital menu screens, online ordering, loyalty, CRM and AI review replies for local shops, by AttireGeeks.">
+<meta property="og:title" content="Geeks Hub · Tools for local businesses">
+<meta property="og:description" content="Digital menu screens, online ordering, loyalty, CRM and AI review replies for local shops.">
 <link rel="icon" href="/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/hub.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#c026d3"/></linearGradient>
+  </defs>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/></symbol>
+</svg>
+
 <header class="top">
   <div class="wrap nav">
-    <a class="brand" href="/"><span class="dot"></span>Geeks Hub</a>
-    <a class="shop" href="https://attiregeeks.com">by AttireGeeks</a>
+    <a class="brand" href="/"><span class="mark"><svg><use href="#i-star"/></svg></span>Geeks Hub</a>
+    <nav class="links">
+      <a href="#products">Products</a>
+      <a href="#how">How it works</a>
+      <a href="#why">Why Geeks Hub</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn ghost" href="/loyalty/login">Log in</a>
+      <a class="btn primary" href="/loyalty/signup">Get started</a>
+    </div>
   </div>
 </header>
 
 <main>
   <section class="hero">
-    <div class="wrap">
-      <h1>Simple tools for <em>local businesses</em></h1>
-      <p class="sub">Screens, loyalty cards and online ordering for your shop, all in one place.</p>
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">Built for cafés, restaurants and retail</span>
+        <h1>Bring customers in. <em>Keep them coming back.</em></h1>
+        <p class="sub">Digital menu screens, online ordering, loyalty points, customer CRM and AI review replies, from one team that works with local shops every day.</p>
+        <div class="hero-cta">
+          <a class="btn primary lg" href="/loyalty/signup">Start free <svg><use href="#i-arrow"/></svg></a>
+          <a class="btn outline lg" href="#products">See the products</a>
+        </div>
+        <ul class="ticks">
+          <li><svg><use href="#i-check"/></svg>Free to start</li>
+          <li><svg><use href="#i-check"/></svg>Works on any TV, phone or laptop</li>
+          <li><svg><use href="#i-check"/></svg>One shop or a whole franchise</li>
+        </ul>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="panel screen">
+          <div class="screen-bar"><span></span><span></span><span></span></div>
+          <div class="screen-body">
+            <div class="menu-col"><b>Today's specials</b><i>Iced latte <s>$5.25</s></i><i>Matcha <s>$5.75</s></i><i>Avocado toast <s>$10.95</s></i></div>
+            <div class="promo">2× points<br><small>this weekend</small></div>
+          </div>
+        </div>
+        <div class="panel card-float">
+          <div class="cf-head"><span class="mini"><svg><use href="#i-star"/></svg></span>Sunny Side Cafe</div>
+          <div class="cf-points">820 <small>pts</small></div>
+          <div class="bar"><span style="width:82%"></span></div>
+          <div class="cf-foot">180 pts to your next free coffee</div>
+        </div>
+        <div class="panel order-float">
+          <svg><use href="#i-bag"/></svg>
+          <div><b>New pickup order #128</b><small>2× Cold brew · $9.90</small></div>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="wrap offers">
-    <article class="offer live">
-      <div class="icon">📺</div>
-      <span class="tag">Available now</span>
-      <h2>SignageGeeks</h2>
-      <p>Turn any TV into a digital menu board or promo screen. Upload videos and images and change them from your phone.</p>
-      <div class="actions">
-        <a class="btn primary" href="/signage/">Open dashboard</a>
-        <a class="btn" href="/signage/#signup">Start 7-day free trial</a>
+  <section id="products" class="section">
+    <div class="wrap">
+      <div class="head">
+        <span class="kicker">Products</span>
+        <h2>Everything your shop runs on</h2>
+        <p>Use one, or use them together. They share the same customers, so nothing gets lost between tools.</p>
       </div>
-      <a class="more" href="https://attiregeeks.com/pages/signagegeeks">Learn more →</a>
-    </article>
+      <div class="products">
+        <article class="product">
+          <div class="p-icon"><svg><use href="#i-tv"/></svg></div>
+          <div class="p-top"><h3>SignageGeeks</h3><span class="tag live">Available now</span></div>
+          <p>Turn any TV into a digital menu board or promo screen. Upload videos and images and update every screen from your phone.</p>
+          <ul class="feat">
+            <li><svg><use href="#i-check"/></svg>Menu boards and promos</li>
+            <li><svg><use href="#i-check"/></svg>Change every screen from your phone</li>
+            <li><svg><use href="#i-check"/></svg>Android TV app included</li>
+          </ul>
+          <div class="actions">
+            <a class="btn primary" href="/signage/#signup">Start 7-day free trial</a>
+            <a class="btn outline" href="/signage/">Open dashboard</a>
+          </div>
+        </article>
 
-    <article class="offer live">
-      <div class="icon">💳</div>
-      <span class="tag">Available now</span>
-      <h2>LoyaltyGeeks</h2>
-      <p>Online ordering, loyalty points, customer CRM, AI review replies and email/SMS automations, for one shop or a whole franchise.</p>
-      <div class="actions">
-        <a class="btn primary" href="/loyalty/signup">Start free</a>
-        <a class="btn" href="/loyalty/login">Log in</a>
+        <article class="product featured">
+          <span class="ribbon">Most popular</span>
+          <div class="p-icon"><svg><use href="#i-star"/></svg></div>
+          <div class="p-top"><h3>LoyaltyGeeks</h3><span class="tag live">Available now</span></div>
+          <p>Online ordering, loyalty points, customer CRM, AI review replies and email/SMS automations in one dashboard.</p>
+          <ul class="feat">
+            <li><svg><use href="#i-check"/></svg>Pickup ordering page for each location</li>
+            <li><svg><use href="#i-check"/></svg>Points online and at the counter</li>
+            <li><svg><use href="#i-check"/></svg>AI-drafted replies to reviews</li>
+            <li><svg><use href="#i-check"/></svg>Win-back and birthday automations</li>
+          </ul>
+          <div class="actions">
+            <a class="btn primary" href="/loyalty/signup">Start free</a>
+            <a class="btn outline" href="/loyalty/login">Log in</a>
+          </div>
+        </article>
+
+        <article class="product soon">
+          <div class="p-icon"><svg><use href="#i-bag"/></svg></div>
+          <div class="p-top"><h3>OrderGeeks</h3><span class="tag">Coming soon</span></div>
+          <p>Online orders sent straight to your Clover point of sale, with loyalty rewards earned on every order.</p>
+          <ul class="feat">
+            <li><svg><use href="#i-check"/></svg>Clover POS integration</li>
+            <li><svg><use href="#i-check"/></svg>Part of LoyaltyGeeks</li>
+          </ul>
+        </article>
       </div>
-      <a class="more" href="/loyalty">Learn more →</a>
-    </article>
+    </div>
+  </section>
 
-    <article class="offer">
-      <div class="icon">🛒</div>
-      <span class="tag soon">Coming soon · part of LoyaltyGeeks</span>
-      <h2>OrderGeeks</h2>
-      <p>Online ordering for your store, connected to your Clover point of sale. Customers earn loyalty rewards on every order.</p>
-    </article>
+  <section id="how" class="section alt">
+    <div class="wrap">
+      <div class="head">
+        <span class="kicker">How it works</span>
+        <h2>Live in an afternoon</h2>
+      </div>
+      <ol class="steps">
+        <li><span class="num">1</span><h4>Create your account</h4><p>Sign up free and add your business, locations and menu.</p></li>
+        <li><span class="num">2</span><h4>Share and display</h4><p>Put your ordering link on Google and Instagram, and your menu on the TV.</p></li>
+        <li><span class="num">3</span><h4>Grow repeat visits</h4><p>Customers earn points, get birthday treats and come back more often.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="why" class="section">
+    <div class="wrap why">
+      <div class="head left">
+        <span class="kicker">Why Geeks Hub</span>
+        <h2>Made for small teams, ready for franchises</h2>
+        <p>Replace a stack of separate apps with tools that are simple enough for staff on day one.</p>
+      </div>
+      <div class="why-grid">
+        <div class="why-item"><svg><use href="#i-phone"/></svg><h4>Run it from your phone</h4><p>Update screens, menus and offers wherever you are.</p></div>
+        <div class="why-item"><svg><use href="#i-users"/></svg><h4>One customer list</h4><p>Orders, points, visits and reviews on one profile.</p></div>
+        <div class="why-item"><svg><use href="#i-pin"/></svg><h4>Multi-location</h4><p>Give each franchisee their own login and reports.</p></div>
+        <div class="why-item"><svg><use href="#i-shield"/></svg><h4>Your data stays yours</h4><p>Payments go straight to your own Stripe account.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="cta-band">
+      <div>
+        <h2>Ready to grow your regulars?</h2>
+        <p>Start free today. No credit card needed.</p>
+      </div>
+      <a class="btn white lg" href="/loyalty/signup">Get started <svg><use href="#i-arrow"/></svg></a>
+    </div>
   </section>
 </main>
 
-<footer class="wrap foot">© <span id="y"></span> AttireGeeks · <a href="https://attiregeeks.com">attiregeeks.com</a></footer>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <a class="brand" href="/"><span class="mark"><svg><use href="#i-star"/></svg></span>Geeks Hub</a>
+      <p>Simple tools for local businesses, by AttireGeeks.</p>
+    </div>
+    <div><h5>Products</h5><a href="/signage/">SignageGeeks</a><a href="/loyalty/login">LoyaltyGeeks</a></div>
+    <div><h5>Company</h5><a href="https://attiregeeks.com">AttireGeeks shop</a></div>
+  </div>
+  <div class="wrap copy">© <span id="y"></span> AttireGeeks. All rights reserved.</div>
+</footer>
 <script>document.getElementById('y').textContent = new Date().getFullYear();</script>
 </body>
 </html>
