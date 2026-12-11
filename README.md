@@ -127,3 +127,13 @@ Then open http://localhost:3000. In the TV app, use your computer's local addres
 | `DATA_DIR` | Where videos and settings are saved | `server/data` |
 | `PORT` | Web port | `3000` |
 | `MAX_UPLOAD_MB` | Largest video upload in MB | `2048` |
+
+## Hosting hub.attiregeeks.com on Cloudflare
+
+The hub (landing page, `/signage/` dashboard, `/apk`, and `/loyalty`) is set up to run as a Cloudflare Worker named `attiregeeks-hub`:
+
+- `wrangler.jsonc` tells Cloudflare to run `hub/build.sh` and serve the `public/` folder.
+- `cloudflare/worker.js` handles the three special addresses: `/signage` adds the trailing slash, `/apk` sends you to the latest app download, and `/loyalty` shows the LoyaltyGeeks app from its own host.
+- `vercel.json` stays until hub.attiregeeks.com has fully moved, so the old Vercel copy keeps working meanwhile. Delete it (and the Vercel project) afterwards.
+
+To deploy by hand: `npx wrangler deploy`. Normally Cloudflare deploys by itself whenever `main` changes.
