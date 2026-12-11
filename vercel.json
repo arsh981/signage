@@ -11,19 +11,19 @@
       "permanent": false
     },
     {
-      "source": "/loyalty",
-      "destination": "/loyalty/",
-      "permanent": false
-    },
-    {
-      "source": "/loyalty/scanner",
-      "destination": "/loyalty/scanner/",
-      "permanent": false
-    },
-    {
       "source": "/apk",
       "destination": "https://github.com/arsh981/signage/releases/latest/download/SignageGeeks.apk",
       "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/loyalty",
+      "destination": "https://loyaltygeeks.vercel.app/loyalty"
+    },
+    {
+      "source": "/loyalty/:path*",
+      "destination": "https://loyaltygeeks.vercel.app/loyalty/:path*"
     }
   ]
 }
