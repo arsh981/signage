@@ -22,8 +22,8 @@
   // and for the move only SIGNAGE_IMPORT_KEY + SUPABASE_DB_URL) go in the Cloudflare dashboard
   // under Settings > Variables and Secrets, as type Secret.
   "vars": {
-    // Stripe prices for SignageGeeks, comma-separated. Pack: $50 CAD (current) and $30 CAD (older subscribers).
-    "STRIPE_PRICES_SINGLE": "",
+    // Stripe prices for SignageGeeks, comma-separated. Single: $15 CAD. Pack: $50 CAD (current) and $30 CAD (older subscribers).
+    "STRIPE_PRICES_SINGLE": "price_1UlFoqFgyOMhPXlSw2F1HOEk",
     "STRIPE_PRICES_PACK": "price_1Umrx3FgyOMhPXlSXTLJYQ97,price_1UlFpeFgyOMhPXlSgQHwX21S",
     // versionCode of the newest TV app; TVs on an older one offer to update.
     "TV_APP_VERSION_CODE": "0"
