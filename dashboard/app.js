@@ -3,7 +3,9 @@
 (() => {
   const cfg = window.SIGNAGE_CONFIG || {};
   const MAX_MB = 50; // Supabase free plan upload limit per file
-  const LOGO = (cfg.assetBase || 'https://arsh981.github.io/signage/dashboard/') + 'logo-white.png';
+  const ASSETS = cfg.assetBase || 'https://arsh981.github.io/signage/dashboard/';
+  const LOGO_LIGHT = ASSETS + 'logo-dark.png'; // dark text, for the light theme
+  const LOGO_DARK = ASSETS + 'logo-white.png'; // white text, for the dark theme
   const ONLINE_MS = 90 * 1000;
   // Set when the dashboard runs outside Shopify (e.g. hub.attiregeeks.com/signage/). Checkout and
   // account pages then open on the shop, because Shopify's cart only works on its own domain.
@@ -13,11 +15,26 @@
   const MANAGE_NAME = cfg.stripePortalUrl ? 'your billing portal' : 'your AttireGeeks account';
 
   // ---------- page skeleton ----------
+  const ICON = {
+    sort: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>',
+    search: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+    sun: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    dots: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+    caret: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>',
+    tv: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>',
+  };
+  // Sort + search box shown on the right of each page title, like Able Sign's toolbar.
+  const tools = (key, sorts) => `<div class="tools">
+      <label class="sort-btn">${ICON.sort}<span>Sort</span>
+        <select class="sort" data-for="${key}">${sorts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
+      <label class="search"><input type="search" class="q" data-for="${key}" placeholder="Search">${ICON.search}</label>
+    </div>`;
   document.title = 'SignageGeeks Dashboard';
   document.body.innerHTML = `
   <section id="login" class="login hidden">
     <form id="loginForm" class="card login-card">
-      <img class="login-logo" src="${LOGO}" alt="SignageGeeks">
+      <img class="login-logo logo-img" src="${LOGO_LIGHT}" alt="SignageGeeks">
       <p class="muted" id="loginSub">Sign in to manage your screens</p>
       <input id="bizName" type="text" placeholder="Business name" autocomplete="organization" class="hidden">
       <input id="email" type="email" placeholder="Email" autocomplete="username" required>
@@ -32,70 +49,85 @@
   </section>
   <div id="app" class="hidden">
     <header class="topbar">
-      <img class="brand-logo" src="${LOGO}" alt="SignageGeeks">
+      <a class="brand" href="#screens" data-go="screens"><img class="brand-logo logo-img" src="${LOGO_LIGHT}" alt="SignageGeeks"></a>
       <nav class="tabs">
+        <button data-tab="videos" class="tab">Content</button>
         <button data-tab="screens" class="tab active">Screens</button>
-        <button data-tab="videos" class="tab">Media</button>
         <button data-tab="playlists" class="tab">Playlists</button>
         <button data-tab="billing" class="tab">Billing</button>
         <button data-tab="customers" class="tab hidden" id="custTab">Customers</button>
       </nav>
-      <span><button id="pwBtn" class="btn ghost small">Password</button> <button id="logout" class="btn ghost small">Sign out</button></span>
+      <div class="top-right">
+        <span id="roleLabel" class="role hidden">Admin</span>
+        <button id="themeBtn" class="round-btn" title="Dark mode">${ICON.moon}</button>
+        <div class="menu-wrap">
+          <button id="avatarBtn" class="avatar" title="Account">?</button>
+          <div id="userMenu" class="dropdown hidden">
+            <div class="dd-head"><b id="menuBiz"></b><span id="menuEmail"></span></div>
+            <button id="pwBtn">Change password</button>
+            <button id="logout">Sign out</button>
+          </div>
+        </div>
+      </div>
     </header>
     <main>
       <div id="planBanner" class="plan-banner hidden"></div>
       <section id="tab-screens" class="tabpane">
-        <div class="pane-head">
-          <div><h2>Screens</h2>
-          <p class="muted">Open the SignageGeeks app on a TV. It shows a 6-digit code. Click “Add screen” and type it in.</p>
-            <p class="muted">No app yet? On the TV, open the <i>Downloader</i> app and type <b>hub.attiregeeks.com/apk</b>, or <a href="https://hub.attiregeeks.com/apk">download it here</a>.</p>
-            <p class="note">📱 <b>Android only:</b> the app works on Android TVs and Android boxes (Google TV, Fire TV, X96Q and similar). It does not run on Samsung, LG, Roku or Apple TV, so plug an Android box into those.</p></div>
-          <button class="btn primary" id="addScreenBtn">+ Add screen</button>
+        <div id="screensHome">
+          <div class="page-head">
+            <h1>Screens</h1>
+            <button class="btn outline" id="addScreenBtn">Add screen</button>
+            <button class="link-btn" data-act="help">How to connect a TV</button>
+            ${tools('screens', [['default', 'Date added'], ['name', 'Name A–Z'], ['online', 'Online first']])}
+          </div>
+          <div id="screensList" class="grid"></div>
         </div>
-        <div id="screensList" class="grid"></div>
+        <div id="screenDetail" class="hidden"></div>
       </section>
       <section id="tab-videos" class="tabpane hidden">
-        <div class="pane-head">
-          <div><h2>Media</h2>
-          <p class="muted">Videos (MP4, 1080p) and images (JPG, PNG). Up to ${MAX_MB} MB each. Canva: Share → Download → MP4 or PNG.</p>
-          <p class="muted" id="storageLine"></p></div>
-          <label class="btn primary">+ Upload
+        <div class="page-head">
+          <h1>Content library</h1>
+          <label class="btn outline">Upload files
             <input id="fileInput" type="file" accept="video/*,image/*,.mp4,.mov,.m4v,.webm,.jpg,.jpeg,.png,.webp" multiple hidden>
           </label>
+          <span class="muted head-note" id="storageLine"></span>
+          ${tools('videos', [['new', 'Newest first'], ['old', 'Oldest first'], ['name', 'Name A–Z']])}
         </div>
-        <div id="dropzone" class="dropzone">Drag videos or images here to upload</div>
+        <div id="dropzone" class="dropzone">Drag videos (MP4, 1080p) or images (JPG, PNG) here, up to ${MAX_MB} MB each. From Canva: Share → Download → MP4 or PNG.</div>
         <div id="uploads"></div>
         <div id="videosList" class="grid"></div>
       </section>
       <section id="tab-playlists" class="tabpane hidden">
-        <div class="pane-head">
-          <div><h2>Playlists</h2>
-          <p class="muted">A playlist is the set of videos a screen plays on loop. Changes reach the TVs within about 30 seconds.</p></div>
-          <button class="btn primary" id="addPlaylistBtn">+ New playlist</button>
+        <div class="page-head">
+          <h1>Playlists</h1>
+          <button class="btn outline" id="addPlaylistBtn">Add playlist</button>
+          <span class="muted head-note">One playlist can play on many screens. TVs update within about 30 seconds.</span>
+          ${tools('playlists', [['default', 'Date added'], ['name', 'Name A–Z']])}
         </div>
-        <div id="playlistsList"></div>
+        <div id="playlistsList" class="pl-grid"></div>
       </section>
       <section id="tab-customers" class="tabpane hidden">
-        <div class="pane-head">
-          <div><h2>Customers</h2>
-          <p class="muted">Only you see this. Add a business by hand, choose how many screens and until when. No payment needed.</p></div>
-          <button class="btn primary" id="addCustBtn">+ Add customer</button>
+        <div class="page-head">
+          <h1>Customers</h1>
+          <button class="btn outline" id="addCustBtn">Add customer</button>
+          <span class="muted head-note">Only admins see this. Add a business by hand, choose how many screens and until when.</span>
         </div>
         <div id="custList"></div>
-        <div class="pane-head" style="margin-top:28px">
-          <div><h2>Admins</h2>
-          <p class="muted">Admins have full access to this Customers tab. Create their login first (Add customer), then add their email here.</p></div>
-          <button class="btn" id="addAdminBtn">+ Add admin</button>
+        <div class="page-head" style="margin-top:32px">
+          <h1>Admins</h1>
+          <button class="btn outline" id="addAdminBtn">Add admin</button>
+          <span class="muted head-note">Create their login first (Add customer), then add their email here.</span>
         </div>
         <div id="adminList"></div>
       </section>
       <section id="tab-billing" class="tabpane hidden">
-        <div class="pane-head"><div><h2>Billing</h2>
-          <p class="muted">$15 CAD per screen per month, or $50 CAD per month for 5 screens. Renews monthly, cancel anytime.</p></div></div>
+        <div class="page-head"><h1>Billing</h1>
+          <span class="muted head-note">$15 CAD per screen per month, or $50 CAD per month for 5 screens. Cancel anytime.</span></div>
         <div id="billingBox"></div>
       </section>
     </main>
   </div>
+  <div id="ctxMenu" class="dropdown ctx hidden"></div>
   <div id="modal" class="modal hidden">
     <div class="card modal-card">
       <h3 id="modalTitle"></h3>
@@ -137,6 +169,7 @@
   const check = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
 
   function modal(title, html, onOk, okLabel = 'Save') {
+    $('#modal').classList.remove('wide');
     $('#modalTitle').textContent = title;
     $('#modalBody').innerHTML = html;
     $('#modalError').textContent = '';
@@ -231,7 +264,21 @@
     document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === b));
     document.querySelectorAll('.tabpane').forEach((p) => p.classList.toggle('hidden', p.id !== 'tab-' + b.dataset.tab));
     history.replaceState(null, '', '#' + b.dataset.tab);
+    if (b.dataset.tab === 'screens' && openScreenId) { openScreenId = null; renderScreens(); }
   }));
+
+  // ---------- light / dark theme ----------
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    document.querySelectorAll('.logo-img').forEach((i) => (i.src = t === 'dark' ? LOGO_DARK : LOGO_LIGHT));
+    $('#themeBtn').innerHTML = t === 'dark' ? ICON.sun : ICON.moon;
+    $('#themeBtn').title = t === 'dark' ? 'Light mode' : 'Dark mode';
+  }
+  let theme = 'light';
+  try { theme = localStorage.getItem('sg-theme') || 'light'; } catch {}
+  applyTheme(theme);
+  $('#themeBtn').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(theme); try { localStorage.setItem('sg-theme', theme); } catch {} };
+  $('#avatarBtn').onclick = () => $('#userMenu').classList.toggle('hidden');
 
   // ---------- data ----------
   async function loadScreens() {
@@ -241,6 +288,13 @@
   async function loadAccount() {
     account = check(await sb.rpc('my_account'));
     $('#custTab').classList.toggle('hidden', !(account && account.status === 'owner'));
+    if (account) {
+      const name = account.business_name || account.email || '';
+      $('#avatarBtn').textContent = (name.trim()[0] || '?').toUpperCase();
+      $('#menuBiz').textContent = account.business_name || '';
+      $('#menuEmail').textContent = account.email || '';
+      $('#roleLabel').classList.toggle('hidden', account.status !== 'owner');
+    }
     renderBilling();
   }
   async function refresh() {
@@ -260,123 +314,286 @@
   const screenDrafts = new Map();
   const screenView = (s) => ({ ...s, ...(screenDrafts.get(s.id) || {}) });
 
+  // ---------- shared pieces (cards, rows, menus) ----------
+  const vid = (id) => state.videos.find((x) => x.id === id);
+  const secsOf = (v) => (v ? (v.kind === 'image' ? v.duration || 10 : Math.round(v.duration || 0)) : 0);
+  const fmtTotal = (s) => (s < 60 ? `${s} Secs` : `${Math.floor(s / 60)} Min ${s % 60} Secs`);
+  const mediaMeta = (v) => `${v.kind === 'image' ? 'Image' : 'Video'} • ${fmtSize(v.size || 0)} • ${ago(v.created_at)}`;
+  const mediaEl = (v) => !v ? '' : v.kind === 'image'
+    ? `<img src="${esc(v.url)}" alt="" loading="lazy">`
+    : `<video src="${esc(v.url)}#t=0.5" preload="metadata" muted playsinline></video>`;
+  const thumb = (v, cls = '') => `<div class="thumb ${cls} ${v ? '' : 'missing'}">${mediaEl(v)}</div>`;
+  const kebab = '<button class="kebab" title="More">' + ICON.dots + '</button>';
+  // First thing a screen plays, shown inside its TV picture.
+  const screenFirst = (s) => vid(customItems(s)[0] || ((state.playlists.find((p) => p.id === s.playlist_id) || {}).items || [])[0]);
+  const tvPic = (s) => `<div class="tv"><div class="tv-glass">${mediaEl(screenFirst(s))}</div></div>
+      <span class="badge ${isOnline(s) ? 'on' : 'off'}">${isOnline(s) ? 'Online' : 'Offline'}</span>`;
+  const lastSeen = (s) => (s.last_seen ? 'Last seen ' + ago(s.last_seen) : 'Not connected yet');
+  const playingText = (s) => {
+    const it = customItems(s);
+    if (it.length) return `Own list · ${it.length} item${it.length === 1 ? '' : 's'}`;
+    const p = state.playlists.find((x) => x.id === s.playlist_id);
+    return p ? 'Playlist · ' + esc(p.name) : 'Nothing playing';
+  };
+  // A row in a playlist or a screen's own list: picture, name, details, duration, move/remove.
+  const itemRow = (mid, i, len, editable = true) => {
+    const v = vid(mid);
+    return `<li class="item-row" data-mid="${esc(mid)}">${thumb(v, 'sm')}
+      <div class="item-main"><div class="item-name">${v ? esc(v.name) : '(deleted)'}</div><div class="item-meta">${v ? mediaMeta(v) : ''}</div></div>
+      <div class="item-dur"><small>DURATION</small><span><b>${secsOf(v)}</b> Secs</span></div>
+      ${editable ? `<div class="item-btns">
+        <button class="icon-btn up" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="Move up">▲</button>
+        <button class="icon-btn down" data-i="${i}" ${i === len - 1 ? 'disabled' : ''} title="Move down">▼</button>
+        <button class="icon-btn del" data-i="${i}" title="Remove">✕</button></div>` : ''}</li>`;
+  };
+  const libRow = (v) => `<li class="item-row lib-row" data-id="${v.id}">${thumb(v, 'sm')}
+      <div class="item-main"><div class="item-name">${esc(v.name)}</div><div class="item-meta">${mediaMeta(v)}</div></div>
+      <button class="btn small outline add">+ Add</button></li>`;
+  const ILLO = `<svg class="illo" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="1.5">
+      <rect x="10" y="30" width="110" height="70" rx="4"/><rect x="20" y="40" width="110" height="70" rx="4" fill="var(--panel)"/>
+      <rect x="30" y="50" width="110" height="70" rx="4" fill="var(--panel)"/><path d="M75 75l20 10-20 10z" fill="var(--accent)" stroke="none"/>
+      <rect x="160" y="40" width="70" height="90" rx="6" fill="var(--panel)"/><path d="M172 58h46M172 74h46M172 90h30"/>
+      <circle cx="150" cy="85" r="9" fill="var(--accent2)" stroke="none"/><path d="M146 85h8M150 81v8" stroke="#fff"/></svg>`;
+  const emptyState = (title, html, act, label) => `<div class="empty-state">${ILLO}
+      <div class="es-text"><h2>${title}</h2>${html}${act ? `<button class="btn outline" data-act="${act}">${label}</button>` : ''}</div></div>`;
+
+  // The ⋮ menu: items are [label, onClick, danger?].
+  function openMenu(btn, items) {
+    const m = $('#ctxMenu');
+    m.innerHTML = items.map(([label, , danger], i) => `<button data-i="${i}" class="${danger ? 'danger' : ''}">${label}</button>`).join('');
+    m.classList.remove('hidden');
+    const r = btn.getBoundingClientRect();
+    m.style.top = r.bottom + window.scrollY + 4 + 'px';
+    m.style.left = Math.max(8, r.right + window.scrollX - m.offsetWidth) + 'px';
+    m.querySelectorAll('button').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); m.classList.add('hidden'); items[+b.dataset.i][1](); }));
+  }
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#ctxMenu') && !e.target.closest('.kebab')) $('#ctxMenu').classList.add('hidden');
+    if (!e.target.closest('.menu-wrap')) $('#userMenu').classList.add('hidden');
+  });
+
+  // Search box + sort for each page.
+  const ui = { q: {}, sort: {} };
+  function view(key, list, dateKey = 'created_at') {
+    const q = (ui.q[key] || '').trim().toLowerCase();
+    const out = q ? list.filter((x) => String(x.name || '').toLowerCase().includes(q)) : [...list];
+    const s = ui.sort[key] || 'default';
+    const t = (x) => new Date(x[dateKey] || 0).getTime();
+    if (s === 'name') out.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    if (s === 'new') out.sort((a, b) => t(b) - t(a));
+    if (s === 'old') out.sort((a, b) => t(a) - t(b));
+    if (s === 'online') out.sort((a, b) => (isOnline(b) ? 1 : 0) - (isOnline(a) ? 1 : 0));
+    return out;
+  }
+  const renderers = { screens: () => renderScreens(), videos: () => renderVideos(), playlists: () => renderPlaylists() };
+  document.querySelectorAll('.q').forEach((i) => (i.oninput = () => { ui.q[i.dataset.for] = i.value; renderers[i.dataset.for](); }));
+  document.querySelectorAll('.sort').forEach((s) => (s.onchange = () => { ui.sort[s.dataset.for] = s.value; renderers[s.dataset.for](); }));
+  const noMatch = '<div class="empty">Nothing matches your search.</div>';
+
+  function previewMedia(v) {
+    modal(v.name, `<div class="preview">${v.kind === 'image' ? `<img src="${esc(v.url)}" alt="">` : `<video src="${esc(v.url)}" controls autoplay muted playsinline></video>`}</div>
+      <p class="muted">${mediaMeta(v)} · ${v.kind === 'image' ? 'shows for ' + secsOf(v) + ' s' : fmtDur(v.duration)}</p>`, async () => {}, 'Close');
+    $('#modal').classList.add('wide');
+  }
+  const connectHelp = `<ol class="steps">
+      <li>On the TV, open the <i>Downloader</i> app and type <b>hub.attiregeeks.com/apk</b> (or <a href="https://hub.attiregeeks.com/apk">download it here</a>).</li>
+      <li>Open SignageGeeks on the TV. It shows a 6-digit code.</li>
+      <li>Click <b>Add screen</b> here and type the code.</li></ol>
+    <p class="note">📱 <b>Android only:</b> works on Android TVs and boxes (Google TV, Fire TV, X96Q and similar). Not Samsung, LG, Roku or Apple TV; plug an Android box into those.</p>`;
+
+  // ---------- screens ----------
+  let openScreenId = null;
+  function openScreen(id) {
+    openScreenId = id;
+    history.replaceState(null, '', id ? '#screens/' + id : '#screens');
+    renderScreens();
+    window.scrollTo(0, 0);
+  }
   function renderScreens() {
+    const detail = openScreenId && state.screens.find((x) => x.id === openScreenId);
+    $('#screensHome').classList.toggle('hidden', !!detail);
+    $('#screenDetail').classList.toggle('hidden', !detail);
+    if (detail) return renderScreenDetail(detail);
+    if (openScreenId) openScreenId = null;
     const el = $('#screensList');
-    if (!state.screens.length) { el.innerHTML = '<div class="empty">No screens yet. Install SignageGeeks on your Android TV, open it, then click “Add screen” and type the code it shows.</div>'; return; }
-    el.innerHTML = state.screens.map(screenView).map((s) => `
-      <div class="card screen-card ${screenDrafts.has(s.id) ? 'dirty' : ''}" data-id="${s.id}">
-        <div class="row"><h3>${esc(s.name)}</h3>
-          <span class="status"><span class="dot ${isOnline(s) ? 'on' : ''}"></span>${isOnline(s) ? 'Online' : 'Offline · ' + ago(s.last_seen)}</span></div>
-        <div class="meta">${esc(s.model || 'Unknown device')}${s.app_version ? ' · app ' + esc(s.app_version) : ''}</div>
-        <label class="field">Playing</label>
-        <select class="pl-select">${screenOptions(s)}</select>
-        ${customItems(s).length || customOpen.has(s.id) ? (() => { const it = customItems(s); return `
-        <ul class="pl-items">${it.map((mid, i) => `<li><span class="num">${i + 1}</span><span class="title">${mediaLabel(state.videos.find((x) => x.id === mid))}</span>
-          <button class="icon-btn up" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="Move up">▲</button>
-          <button class="icon-btn down" data-i="${i}" ${i === it.length - 1 ? 'disabled' : ''} title="Move down">▼</button>
-          <button class="icon-btn del" data-i="${i}" title="Remove">✕</button></li>`).join('') || '<li class="muted">Nothing yet. Add videos or images below.</li>'}</ul>
-        <div class="pl-add"><select class="add-select"><option value="">+ Add a video or image…</option>${state.videos.map((v) => `<option value="${v.id}">${v.kind === 'image' ? '🖼' : '🎬'} ${esc(v.name)}</option>`).join('')}</select></div>`; })() : ''}
-        <label class="check"><input type="checkbox" class="mute" ${s.muted ? 'checked' : ''}> Mute sound</label>
-        ${screenDrafts.has(s.id) ? `<div class="save-bar"><span>Unsaved changes</span>
-          <button class="btn small ghost cancel">Cancel</button>
-          <button class="btn small primary save">Save changes</button></div>` : ''}
-        <div class="actions">
-          <button class="btn small rename">Rename</button>
-          <button class="btn small ghost danger remove">Remove</button>
+    if (!state.screens.length) {
+      el.innerHTML = emptyState('Screens', '<p>Each TV running the SignageGeeks app is a screen. Connect your first one:</p>' + connectHelp, 'addScreen', 'Add screen');
+      return;
+    }
+    const list = view('screens', state.screens, 'paired_at').map(screenView);
+    if (!list.length) { el.innerHTML = noMatch; return; }
+    el.innerHTML = list.map((s) => `
+      <div class="card tile screen-tile ${screenDrafts.has(s.id) ? 'dirty' : ''}" data-id="${s.id}">
+        <div class="tile-top">${tvPic(s)}</div>
+        <div class="tile-body">
+          <div class="tile-text"><div class="tile-name">${esc(s.name)}</div>
+            <div class="tile-meta">${lastSeen(s)}</div>
+            <div class="tile-meta">${screenDrafts.has(s.id) ? '<span class="dirty">Unsaved changes</span>' : playingText(s)}</div></div>
+          ${kebab}
         </div>
       </div>`).join('');
-    el.querySelectorAll('.screen-card').forEach((card) => {
-      const id = card.dataset.id;
-      const saved = state.screens.find((x) => x.id === id);
-      const s = screenView(saved);
-      // Stage a change; drop the draft if it ends up the same as what's saved.
-      const stage = (patch) => {
-        const d = { ...(screenDrafts.get(id) || {}), ...patch };
-        const same = Object.keys(d).every((k) => JSON.stringify(d[k] ?? null) === JSON.stringify(k === 'items' ? customItems(saved) : saved[k] ?? null));
-        if (same && !(customOpen.has(id) && !customItems(saved).length)) screenDrafts.delete(id); else screenDrafts.set(id, d);
-        renderScreens();
-      };
-      card.querySelector('.pl-select').onchange = (e) => {
-        if (e.target.value === 'custom') { customOpen.add(id); stage({ items: customItems(s), media_id: null, playlist_id: null }); return; }
-        customOpen.delete(id);
-        stage({ ...parsePlay(e.target.value), items: [] });
-      };
-      const setItems = (items) => { if (items.length) customOpen.delete(id); else customOpen.add(id); stage({ items, media_id: null, playlist_id: null }); };
-      const addSel = card.querySelector('.add-select');
-      if (addSel) addSel.onchange = (e) => { if (e.target.value) setItems([...customItems(s), e.target.value]); };
-      card.querySelectorAll('.up').forEach((b) => (b.onclick = () => { const it = [...customItems(s)], i = +b.dataset.i; [it[i - 1], it[i]] = [it[i], it[i - 1]]; setItems(it); }));
-      card.querySelectorAll('.down').forEach((b) => (b.onclick = () => { const it = [...customItems(s)], i = +b.dataset.i; [it[i + 1], it[i]] = [it[i], it[i + 1]]; setItems(it); }));
-      card.querySelectorAll('.del').forEach((b) => (b.onclick = () => { const it = [...customItems(s)]; it.splice(+b.dataset.i, 1); setItems(it); }));
-      card.querySelector('.mute').onchange = (e) => stage({ muted: e.target.checked });
-      const saveBtn = card.querySelector('.save');
-      if (saveBtn) saveBtn.onclick = async () => {
-        saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
-        try {
-          check(await sb.from('screens').update(screenDrafts.get(id)).eq('id', id));
-          screenDrafts.delete(id);
-          toast('Saved. The TV updates within 30 seconds');
-          refresh();
-        } catch (e) { toast(e.message); saveBtn.disabled = false; saveBtn.textContent = 'Save changes'; }
-      };
-      const cancelBtn = card.querySelector('.cancel');
-      if (cancelBtn) cancelBtn.onclick = () => { screenDrafts.delete(id); customOpen.delete(id); renderScreens(); };
-      card.querySelector('.rename').onclick = () => modal('Rename screen', `<input id="m_name" value="${esc(s.name)}">`,
-        async () => { check(await sb.from('screens').update({ name: $('#m_name').value.trim() || s.name }).eq('id', id)); refresh(); });
-      card.querySelector('.remove').onclick = () => modal('Remove screen?', `<p class="muted">“${esc(s.name)}” will be disconnected. The TV will show a new code you can use to connect it again.</p>`,
-        async () => { check(await sb.from('screens').delete().eq('id', id)); refresh(); }, 'Remove');
+    el.querySelectorAll('.screen-tile').forEach((card) => {
+      const s = state.screens.find((x) => x.id === card.dataset.id);
+      card.onclick = (e) => { if (!e.target.closest('.kebab')) openScreen(s.id); };
+      card.querySelector('.kebab').onclick = (e) => openMenu(e.currentTarget, [
+        ['Open', () => openScreen(s.id)],
+        ['Rename', () => renameScreen(s)],
+        ['Remove', () => removeScreen(s), true],
+      ]);
     });
   }
+  const renameScreen = (s) => modal('Rename screen', `<input id="m_name" value="${esc(s.name)}">`,
+    async () => { check(await sb.from('screens').update({ name: $('#m_name').value.trim() || s.name }).eq('id', s.id)); refresh(); });
+  const removeScreen = (s) => modal('Remove screen?', `<p class="muted">“${esc(s.name)}” will be disconnected. The TV will show a new code you can use to connect it again.</p>`,
+    async () => { check(await sb.from('screens').delete().eq('id', s.id)); screenDrafts.delete(s.id); openScreenId = null; refresh(); }, 'Remove');
 
-  function renderVideos() {
-    const el = $('#videosList');
-    if (account) $('#storageLine').textContent = `Storage used: ${fmtSize(account.used_bytes)} of ${fmtSize(account.quota_bytes)}`;
-    if (!state.videos.length) { el.innerHTML = '<div class="empty">No media yet. Upload your first video or image.</div>'; return; }
-    el.innerHTML = state.videos.map((v) => `
-      <div class="card video-card" data-id="${v.id}">
-        ${v.kind === 'image' ? `<img src="${esc(v.url)}" alt="" loading="lazy">` : `<video src="${esc(v.url)}#t=0.5" preload="metadata" muted controls></video>`}
-        <div class="body">
-          <div class="name">${v.kind === 'image' ? '🖼 ' : '🎬 '}${esc(v.name)}</div>
-          <div class="muted" style="font-size:12px">${fmtSize(v.size)}${v.kind === 'image' ? ' · shows for ' + (v.duration || 10) + ' s' : (v.duration ? ' · ' + fmtDur(v.duration) : '')}</div>
-          <div class="actions">
-            <button class="btn small rename">Rename</button>
-            <button class="btn small primary playon">Play on screen</button>
-            ${v.kind === 'image' ? '<button class="btn small secs">Seconds</button>' : ''}
-            <button class="btn small ghost danger remove">Delete</button>
+  // One screen: what it plays on the left, the content library on the right (Able Sign style).
+  let libQuery = '';
+  function renderScreenDetail(saved) {
+    const id = saved.id;
+    const s = screenView(saved);
+    const dirty = screenDrafts.has(id);
+    const custom = customItems(s).length > 0 || customOpen.has(id);
+    const pl = !custom && state.playlists.find((p) => p.id === s.playlist_id);
+    const items = custom ? customItems(s) : pl ? pl.items || [] : [];
+    const total = items.reduce((t, m) => t + secsOf(vid(m)), 0);
+    $('#screenDetail').innerHTML = `
+      <div class="hero">
+        <div class="hero-in">
+          <div class="hero-pic">${tvPic(s)}</div>
+          <div class="hero-info">
+            <a href="#screens" class="back" data-back>← All screens</a>
+            <h1>${esc(s.name)}</h1>
+            <div class="muted">${esc(s.model || 'Unknown device')}${s.app_version ? ' · app ' + esc(s.app_version) : ''}</div>
+            <div class="muted hero-status">${lastSeen(s)}</div>
+          </div>
+          <div class="hero-actions">
+            <label class="check"><input type="checkbox" class="mute" ${s.muted ? 'checked' : ''}> Mute sound</label>
+            <button class="link-btn rename">Rename</button>
+            <button class="link-btn danger remove">Remove</button>
           </div>
         </div>
+      </div>
+      <div class="detail-cols">
+        <section>
+          <div class="panel-head"><h2>Playlist</h2><span class="spacer"></span>
+            ${dirty ? '<button class="btn ghost cancel">Discard</button>' : ''}
+            <button class="btn ${dirty ? 'primary' : 'outline'} save" ${dirty ? '' : 'disabled'}>Save changes</button></div>
+          <label class="field">This screen plays</label>
+          <select class="pl-select">${screenOptions(s)}</select>
+          <div class="summary">${items.length} Item${items.length === 1 ? '' : 's'} • ${fmtTotal(total)}</div>
+          ${pl ? `<p class="note">This is the shared playlist “${esc(pl.name)}”. Edit it in <a href="#playlists" data-go="playlists">Playlists</a>, or add content from the library to give this screen its own list.</p>` : ''}
+          <ul class="items">${items.map((m, i) => itemRow(m, i, items.length, custom)).join('') ||
+            `<li class="empty">${custom ? 'Nothing yet. Add videos or images from the content library.' : 'Pick a playlist above, or add content from the library →'}</li>`}</ul>
+        </section>
+        <section>
+          <div class="panel-head"><h2>Content library</h2><span class="spacer"></span>
+            <label class="search"><input type="search" class="lib-q" placeholder="Search" value="${esc(libQuery)}">${ICON.search}</label></div>
+          <ul class="items lib-list"></ul>
+        </section>
+      </div>`;
+    const root = $('#screenDetail');
+    const libList = () => {
+      const q = libQuery.trim().toLowerCase();
+      const vids = state.videos.filter((v) => !q || v.name.toLowerCase().includes(q));
+      root.querySelector('.lib-list').innerHTML = vids.map(libRow).join('') ||
+        `<li class="empty">${state.videos.length ? 'Nothing matches your search.' : 'No content yet. <a href="#videos" data-go="videos">Upload files</a> first.'}</li>`;
+      root.querySelectorAll('.lib-row .add').forEach((b) => (b.onclick = () => {
+        const mid = b.closest('.lib-row').dataset.id;
+        if (!custom && pl) toast('This screen now has its own list. Save to send it to the TV.');
+        setItems([...items, mid]);
+      }));
+    };
+    root.querySelector('.lib-q').oninput = (e) => { libQuery = e.target.value; libList(); };
+    // Stage a change; drop the draft if it ends up the same as what's saved.
+    const stage = (patch) => {
+      const d = { ...(screenDrafts.get(id) || {}), ...patch };
+      const same = Object.keys(d).every((k) => JSON.stringify(d[k] ?? null) === JSON.stringify(k === 'items' ? customItems(saved) : saved[k] ?? null));
+      if (same && !(customOpen.has(id) && !customItems(saved).length)) screenDrafts.delete(id); else screenDrafts.set(id, d);
+      renderScreens();
+    };
+    const setItems = (list) => { if (list.length) customOpen.delete(id); else customOpen.add(id); stage({ items: list, media_id: null, playlist_id: null }); };
+    root.querySelector('.pl-select').onchange = (e) => {
+      if (e.target.value === 'custom') { customOpen.add(id); stage({ items: customItems(s), media_id: null, playlist_id: null }); return; }
+      customOpen.delete(id);
+      stage({ ...parsePlay(e.target.value), items: [] });
+    };
+    root.querySelectorAll('.items .up').forEach((b) => (b.onclick = () => { const it = [...items], i = +b.dataset.i; [it[i - 1], it[i]] = [it[i], it[i - 1]]; setItems(it); }));
+    root.querySelectorAll('.items .down').forEach((b) => (b.onclick = () => { const it = [...items], i = +b.dataset.i; [it[i + 1], it[i]] = [it[i], it[i + 1]]; setItems(it); }));
+    root.querySelectorAll('.items .del').forEach((b) => (b.onclick = () => { const it = [...items]; it.splice(+b.dataset.i, 1); setItems(it); }));
+    root.querySelectorAll('.item-row .thumb:not(.missing)').forEach((t) => (t.onclick = () => previewMedia(vid(t.closest('.item-row').dataset.mid || t.closest('.item-row').dataset.id))));
+    root.querySelector('.mute').onchange = (e) => stage({ muted: e.target.checked });
+    root.querySelector('[data-back]').onclick = (e) => { e.preventDefault(); openScreen(null); };
+    const saveBtn = root.querySelector('.save');
+    saveBtn.onclick = async () => {
+      saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+      try {
+        check(await sb.from('screens').update(screenDrafts.get(id)).eq('id', id));
+        screenDrafts.delete(id);
+        toast('Saved. The TV updates within 30 seconds');
+        refresh();
+      } catch (e) { toast(e.message); saveBtn.disabled = false; saveBtn.textContent = 'Save changes'; }
+    };
+    const cancelBtn = root.querySelector('.cancel');
+    if (cancelBtn) cancelBtn.onclick = () => { screenDrafts.delete(id); customOpen.delete(id); renderScreens(); };
+    root.querySelector('.rename').onclick = () => renameScreen(saved);
+    root.querySelector('.remove').onclick = () => removeScreen(saved);
+    libList();
+  }
+
+  // ---------- content library ----------
+  function playOn(v) {
+    const id = v.id;
+    if (!state.screens.length) { toast('Add a screen first (Screens tab)'); return; }
+    modal(`Play “${v.name}” on…`, `<label class="check"><input type="radio" name="m_mode" value="add" checked> Add it to what the screen plays (after the others)</label>
+      <label class="check"><input type="radio" name="m_mode" value="only"> Play only this ${v.kind === 'image' ? 'image' : 'video'}</label>
+      <p class="muted" style="margin-top:14px">Screens:</p>` +
+      state.screens.map((sc) => `<label class="check"><input type="checkbox" class="pick" value="${sc.id}" ${customItems(sc).includes(id) ? 'checked' : ''}> ${esc(sc.name)}</label>`).join(''),
+      async () => {
+        const ids = [...document.querySelectorAll('#modalBody .pick:checked')].map((c) => c.value);
+        if (!ids.length) throw new Error('Pick at least one screen');
+        const only = document.querySelector('#modalBody input[name="m_mode"]:checked').value === 'only';
+        for (const sid of ids) {
+          const sc = state.screens.find((x) => x.id === sid);
+          const cur = customItems(sc);
+          const items = only ? [id] : cur.includes(id) ? cur : [...cur, id];
+          check(await sb.from('screens').update({ items, media_id: null, playlist_id: null }).eq('id', sid));
+        }
+        toast('Done. The TV switches within 30 seconds'); refresh();
+      }, 'Play now');
+  }
+  function renderVideos() {
+    const el = $('#videosList');
+    if (account) $('#storageLine').textContent = `${fmtSize(account.used_bytes)} of ${fmtSize(account.quota_bytes)} used`;
+    $('#dropzone').classList.toggle('hidden', !state.videos.length);
+    if (!state.videos.length) {
+      el.innerHTML = emptyState('Content library', `<p>Upload the videos and images your screens will play. MP4 at 1080p works best; JPG and PNG images show for 10 seconds (you can change that).</p>
+        <p>Up to ${MAX_MB} MB each. From Canva: Share → Download → MP4 or PNG. You can also drag files onto this page.</p>`, 'upload', 'Upload files');
+      return;
+    }
+    const list = view('videos', state.videos);
+    if (!list.length) { el.innerHTML = noMatch; return; }
+    el.innerHTML = list.map((v) => `
+      <div class="card tile media-tile" data-id="${v.id}">
+        <div class="media-pic">${mediaEl(v)}<span class="dur">${fmtDur(secsOf(v)) || (v.kind === 'image' ? 'Image' : 'Video')}</span></div>
+        <div class="tile-body">
+          <div class="tile-text"><div class="tile-name">${esc(v.name)}</div><div class="tile-meta">${mediaMeta(v)}</div></div>
+          ${kebab}
+        </div>
       </div>`).join('');
-    el.querySelectorAll('.video-card').forEach((card) => {
+    el.querySelectorAll('.media-tile').forEach((card) => {
       const id = card.dataset.id;
       const v = state.videos.find((x) => x.id === id);
-      card.querySelector('.rename').onclick = () => modal('Rename', `<input id="m_name" value="${esc(v.name)}">`,
+      card.querySelector('.media-pic').onclick = () => previewMedia(v);
+      const rename = () => modal('Rename', `<input id="m_name" value="${esc(v.name)}">`,
         async () => { check(await sb.from('videos').update({ name: $('#m_name').value.trim() || v.name }).eq('id', id)); refresh(); });
-      card.querySelector('.playon').onclick = () => {
-        if (!state.screens.length) { toast('Add a screen first (Screens tab)'); return; }
-        modal(`Play “${v.name}” on…`, `<label class="check"><input type="radio" name="m_mode" value="add" checked> Add it to what the screen plays (after the others)</label>
-          <label class="check"><input type="radio" name="m_mode" value="only"> Play only this ${v.kind === 'image' ? 'image' : 'video'}</label>
-          <p class="muted" style="margin-top:14px">Screens:</p>` +
-          state.screens.map((sc) => `<label class="check"><input type="checkbox" class="pick" value="${sc.id}" ${customItems(sc).includes(id) ? 'checked' : ''}> ${esc(sc.name)}</label>`).join(''),
-          async () => {
-            const ids = [...document.querySelectorAll('#modalBody .pick:checked')].map((c) => c.value);
-            if (!ids.length) throw new Error('Pick at least one screen');
-            const only = document.querySelector('#modalBody input[name="m_mode"]:checked').value === 'only';
-            for (const sid of ids) {
-              const sc = state.screens.find((x) => x.id === sid);
-              const cur = customItems(sc);
-              const items = only ? [id] : cur.includes(id) ? cur : [...cur, id];
-              check(await sb.from('screens').update({ items, media_id: null, playlist_id: null }).eq('id', sid));
-            }
-            toast('Done. The TV switches within 30 seconds'); refresh();
-          }, 'Play now');
-      };
-      const secs = card.querySelector('.secs');
-      if (secs) secs.onclick = () => modal('How long should this image show?', `<label class="field">Seconds on screen</label><input id="m_secs" type="number" min="2" max="3600" value="${v.duration || 10}">`,
+      const secs = () => modal('How long should this image show?', `<label class="field">Seconds on screen</label><input id="m_secs" type="number" min="2" max="3600" value="${v.duration || 10}">`,
         async () => {
           const n = Math.round(Number($('#m_secs').value));
           if (!(n >= 2 && n <= 3600)) throw new Error('Choose between 2 and 3600 seconds');
           check(await sb.from('videos').update({ duration: n }).eq('id', id)); refresh();
         });
-      card.querySelector('.remove').onclick = () => {
+      const del = () => {
         const used = state.playlists.filter((p) => (p.items || []).includes(id)).map((p) => p.name);
         modal('Delete?', `<p class="muted">“${esc(v.name)}” will be deleted for good${used.length ? ' and removed from: ' + esc(used.join(', ')) : ''}.</p>`,
           async () => {
@@ -385,33 +602,39 @@
             refresh();
           }, 'Delete');
       };
+      card.querySelector('.kebab').onclick = (e) => openMenu(e.currentTarget, [
+        ['Preview', () => previewMedia(v)],
+        ['Play on screen…', () => playOn(v)],
+        ['Rename', rename],
+        ...(v.kind === 'image' ? [['Seconds on screen', secs]] : []),
+        ['Delete', del, true],
+      ]);
     });
   }
 
+  // ---------- playlists ----------
   function renderPlaylists() {
     const el = $('#playlistsList');
-    if (!state.playlists.length) { el.innerHTML = '<div class="empty">No playlists yet. Create one, add videos, then choose it on a screen.</div>'; return; }
-    el.innerHTML = state.playlists.map((p) => {
+    if (!state.playlists.length) {
+      el.innerHTML = emptyState('Playlists', '<p>A playlist is a set of videos and images that plays on loop. Make one, then pick it on any number of screens.</p><p>Only need one screen? Open the screen and add content to it directly.</p>', 'addPlaylist', 'Add playlist');
+      return;
+    }
+    const list = view('playlists', state.playlists);
+    if (!list.length) { el.innerHTML = noMatch; return; }
+    el.innerHTML = list.map((p) => {
       const d = drafts[p.id] || { name: p.name, items: [...(p.items || [])] };
       const dirty = !!drafts[p.id];
       const used = state.screens.filter((s) => s.playlist_id === p.id && !customItems(s).length).map((s) => s.name);
-      const total = d.items.reduce((t, id) => t + ((state.videos.find((v) => v.id === id) || {}).duration || 0), 0);
+      const total = d.items.reduce((t, id) => t + secsOf(vid(id)), 0);
       return `
       <div class="card playlist" data-id="${p.id}">
-        <div class="head"><input class="pl-name" value="${esc(d.name)}"></div>
-        <div class="used">${used.length ? 'Playing on: ' + esc(used.join(', ')) : 'Not on any screen yet'}${total ? ' · loop length ' + fmtDur(total) : ''}</div>
-        <ul class="pl-items">${d.items.map((id, i) => {
-          const v = state.videos.find((x) => x.id === id);
-          return `<li><span class="num">${i + 1}</span><span class="title">${v ? (v.kind === 'image' ? '🖼 ' : '🎬 ') + esc(v.name) + (v.kind === 'image' ? ` <span class="muted">(${v.duration || 10} s)</span>` : '') : '(deleted)'}</span>
-            <button class="icon-btn up" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="Move up">▲</button>
-            <button class="icon-btn down" data-i="${i}" ${i === d.items.length - 1 ? 'disabled' : ''} title="Move down">▼</button>
-            <button class="icon-btn del" data-i="${i}" title="Remove">✕</button></li>`;
-        }).join('') || '<li class="muted">No videos in this playlist yet</li>'}</ul>
-        <div class="pl-add"><select class="add-select"><option value="">Add a video or image…</option>${state.videos.map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}</select></div>
+        <div class="panel-head"><input class="pl-name" value="${esc(d.name)}" aria-label="Playlist name">${kebab}</div>
+        <div class="summary">${d.items.length} Item${d.items.length === 1 ? '' : 's'} • ${fmtTotal(total)} · ${used.length ? 'Playing on ' + esc(used.join(', ')) : 'Not on any screen yet'}</div>
+        <ul class="items">${d.items.map((id, i) => itemRow(id, i, d.items.length)).join('') || '<li class="empty">No content in this playlist yet</li>'}</ul>
         <div class="pl-footer">
-          <button class="btn small ghost danger remove">Delete playlist</button>
-          <span>${dirty ? '<span class="dirty">Unsaved changes</span> <button class="btn small ghost discard">Discard</button> ' : ''}
-          <button class="btn primary small save" ${dirty ? '' : 'disabled'}>Save</button></span>
+          <select class="add-select"><option value="">+ Add content…</option>${state.videos.map((v) => `<option value="${v.id}">${v.kind === 'image' ? '🖼' : '🎬'} ${esc(v.name)}</option>`).join('')}</select>
+          ${dirty ? '<span class="dirty">Unsaved</span><button class="btn small ghost discard">Discard</button>' : ''}
+          <button class="btn small ${dirty ? 'primary' : 'outline'} save" ${dirty ? '' : 'disabled'}>Save changes</button>
         </div>
       </div>`;
     }).join('');
@@ -419,7 +642,7 @@
       const id = card.dataset.id;
       const p = state.playlists.find((x) => x.id === id);
       const draft = () => (drafts[id] = drafts[id] || { name: p.name, items: [...(p.items || [])] });
-      card.querySelector('.pl-name').oninput = (e) => { draft().name = e.target.value; card.querySelector('.save').disabled = false; };
+      card.querySelector('.pl-name').oninput = (e) => { draft().name = e.target.value; const b = card.querySelector('.save'); b.disabled = false; b.classList.replace('outline', 'primary'); };
       card.querySelector('.pl-name').onchange = () => renderPlaylists();
       card.querySelector('.add-select').onchange = (e) => { if (e.target.value) { draft().items.push(e.target.value); renderPlaylists(); } };
       card.querySelectorAll('.up').forEach((b) => (b.onclick = () => { const it = draft().items, i = +b.dataset.i; [it[i - 1], it[i]] = [it[i], it[i - 1]]; renderPlaylists(); }));
@@ -434,10 +657,26 @@
       };
       const discard = card.querySelector('.discard');
       if (discard) discard.onclick = () => { delete drafts[id]; renderPlaylists(); };
-      card.querySelector('.remove').onclick = () => modal('Delete playlist?', `<p class="muted">“${esc(p.name)}” will be deleted. Screens playing it will go blank until you choose another playlist. Your videos are kept.</p>`,
-        async () => { check(await sb.from('playlists').delete().eq('id', id)); delete drafts[id]; refresh(); }, 'Delete');
+      card.querySelector('.kebab').onclick = (e) => openMenu(e.currentTarget, [
+        ['Delete playlist', () => modal('Delete playlist?', `<p class="muted">“${esc(p.name)}” will be deleted. Screens playing it will go blank until you choose another playlist. Your videos are kept.</p>`,
+          async () => { check(await sb.from('playlists').delete().eq('id', id)); delete drafts[id]; refresh(); }, 'Delete'), true],
+      ]);
     });
   }
+
+  // Buttons inside empty states and links that jump to another tab.
+  const actions = {
+    addScreen: () => $('#addScreenBtn').click(),
+    upload: () => $('#fileInput').click(),
+    addPlaylist: () => $('#addPlaylistBtn').click(),
+    help: () => modal('Connect a TV', connectHelp, async () => {}, 'Got it'),
+  };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-act]');
+    if (a) { e.preventDefault(); actions[a.dataset.act](); return; }
+    const g = e.target.closest('[data-go]');
+    if (g) { e.preventDefault(); const t = document.querySelector(`.tab[data-tab="${g.dataset.go}"]`); if (t) t.click(); }
+  });
 
   // ---------- billing ----------
   const fmtDate = (d) => d ? new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
@@ -726,15 +965,22 @@
     try {
       await refresh();
       $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
-      const tab = location.hash.slice(1);
+      const [tab, sid] = location.hash.slice(1).split('/');
       const b = tab && document.querySelector(`.tab[data-tab="${tab}"]`);
       if (b) b.click();
+      if (tab === 'screens' && sid && state.screens.some((x) => x.id === sid)) openScreen(sid);
     } catch (e) { toast(e.message); showLogin(); }
   }
   window.addEventListener('beforeunload', (e) => { if (screenDrafts.size) { e.preventDefault(); e.returnValue = ''; } });
   setInterval(async () => {
     if ($('#app').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
-    try { await loadScreens(); renderScreens(); } catch {}
+    try {
+      await loadScreens();
+      // On a screen's page, only refresh its status so typing and scrolling are not interrupted.
+      const open = openScreenId && state.screens.find((x) => x.id === openScreenId);
+      if (open) { const h = $('#screenDetail .hero-status'); if (h) h.textContent = lastSeen(open); const b = $('#screenDetail .badge'); if (b) { b.className = 'badge ' + (isOnline(open) ? 'on' : 'off'); b.textContent = isOnline(open) ? 'Online' : 'Offline'; } }
+      else renderScreens();
+    } catch {}
   }, 15000);
   boot();
 })();
