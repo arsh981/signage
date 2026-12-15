@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SignageGeeks: copy from Supabase</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0f1115;color:#eef1f6;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.5}
+  input{width:100%;padding:10px 12px;border-radius:8px;border:1px solid #2a2f3a;background:#171a21;color:inherit;font:inherit;box-sizing:border-box}
+  button{padding:10px 16px;border-radius:8px;border:0;background:#3d8bff;color:#fff;font-weight:600;cursor:pointer;margin:12px 8px 0 0}
+  button[disabled]{opacity:.5;cursor:default}
+  pre{background:#171a21;border:1px solid #2a2f3a;border-radius:8px;padding:12px;white-space:pre-wrap;font-size:13px}
+  .muted{color:#9aa3b2}
+</style>
+</head>
+<body>
+<h1>Copy SignageGeeks from Supabase</h1>
+<p class="muted">One-time move. Step 1 copies logins, accounts, plans, playlists and screens into the new database.
+Step 2 copies the video and image files. Both are safe to run again: nothing is copied twice.
+It only works while the Worker has the SIGNAGE_IMPORT_KEY and SUPABASE_DB_URL secrets; delete both when you are done.</p>
+<label for="key">Import key (the SIGNAGE_IMPORT_KEY secret)</label>
+<input id="key" type="password" autocomplete="off">
+<div>
+  <button id="db">1. Copy database</button>
+  <button id="media">2. Copy media files</button>
+</div>
+<pre id="out">Nothing run yet.</pre>
+<script>
+  const out = document.getElementById('out');
+  const log = (t) => { out.textContent += '\n' + t; };
+  const call = async (path) => {
+    const r = await fetch('/signage/api/import/' + path, { method: 'POST', headers: { 'X-Import-Key': document.getElementById('key').value } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    return j;
+  };
+  const busy = (on) => document.querySelectorAll('button').forEach((b) => (b.disabled = on));
+  document.getElementById('db').onclick = async () => {
+    busy(true); out.textContent = 'Copying database…';
+    try {
+      const r = await call('database');
+      log(`Done: ${r.users} logins, ${r.accounts} accounts, ${r.pending} waiting payments, ${r.playlists} playlists, ${r.media} media rows, ${r.screens} screens.`);
+      if (r.skipped.length) log('Skipped:\n  ' + r.skipped.join('\n  '));
+    } catch (e) { log('Error: ' + e.message); }
+    busy(false);
+  };
+  document.getElementById('media').onclick = async () => {
+    busy(true); out.textContent = 'Copying media files…';
+    let after = '', copied = 0, already = 0; const failed = [];
+    try {
+      do {
+        const r = await call('media?after=' + encodeURIComponent(after));
+        copied += r.copied.length; already += r.already; failed.push(...r.failed);
+        log(`…${copied} copied, ${already} already there`);
+        after = r.next;
+      } while (after);
+      log(`Done: ${copied} copied, ${already} were already there, ${failed.length} failed.`);
+      if (failed.length) log('Failed (run step 2 again to retry):\n  ' + failed.join('\n  '));
+    } catch (e) { log('Error: ' + e.message); }
+    busy(false);
+  };
+</script>
+</body>
+</html>

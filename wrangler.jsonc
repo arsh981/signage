@@ -4,15 +4,29 @@
   "name": "attiregeeks-hub",
   "main": "cloudflare/worker.js",
   "compatibility_date": "2026-12-01",
+  // nodejs_compat: the Postgres driver (SignageGeeks API) needs it.
+  "compatibility_flags": ["nodejs_compat"],
   "build": {
-    "command": "sh hub/build.sh"
+    "command": "npm ci --no-audit --no-fund && sh hub/build.sh"
   },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    // Let the script see /signage, /apk and /loyalty before looking for a file.
-    "run_worker_first": ["/signage", "/apk", "/loyalty", "/loyalty/*"],
+    // Let the script see these addresses before looking for a file.
+    "run_worker_first": ["/signage", "/signage/api/*", "/signage/media/*", "/apk", "/loyalty", "/loyalty/*"],
     "not_found_handling": "none"
+  },
+  // SignageGeeks videos and images. Create the bucket once in Cloudflare > R2 before deploying.
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "signagegeeks-media" }],
+  // Plain settings, overwritten on every deploy. Secrets (DATABASE_URL, STRIPE_WEBHOOK_SECRET,
+  // and for the move only SIGNAGE_IMPORT_KEY + SUPABASE_DB_URL) go in the Cloudflare dashboard
+  // under Settings > Variables and Secrets, as type Secret.
+  "vars": {
+    // Stripe prices for SignageGeeks, comma-separated. Pack: $50 CAD (current) and $30 CAD (older subscribers).
+    "STRIPE_PRICES_SINGLE": "",
+    "STRIPE_PRICES_PACK": "price_1Umrx3FgyOMhPXlSXTLJYQ97,price_1UlFpeFgyOMhPXlSgQHwX21S",
+    // versionCode of the newest TV app; TVs on an older one offer to update.
+    "TV_APP_VERSION_CODE": "0"
   },
   "observability": { "enabled": true }
 }

@@ -1,0 +1,17 @@
+{
+  "name": "attiregeeks-hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "sh hub/build.sh",
+    "dev": "wrangler dev",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "postgres": "^4.3.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
+}

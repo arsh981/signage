@@ -1,9 +1,15 @@
 #!/bin/sh
 # Builds hub.attiregeeks.com into ./public (served by Cloudflare: see wrangler.jsonc; vercel.json kept until the move is done)
 #   /          -> hub landing page (hub/)
-#   /signage/  -> SignageGeeks dashboard (dashboard/)
+#   /signage/  -> SignageGeeks dashboard (dashboard/), API at /signage/api (cloudflare/signage/)
 #   /loyalty   -> LoyaltyGeeks app (proxied to loyaltygeeks.vercel.app by cloudflare/worker.js)
 set -e
+
+# Which SignageGeeks dashboard is live at /signage/ while moving off Supabase:
+#   supabase   = the old dashboard (dashboard/supabase/, still on Supabase); the new one is at /signage/next/ for testing
+#   cloudflare = the new dashboard on the hub Worker + Neon + R2
+SIGNAGE_DASHBOARD=supabase
+
 rm -rf public
 mkdir -p public/signage
 cp hub/index.html hub/hub.css hub/hub-bar.css public/
@@ -12,13 +18,23 @@ cp -R hub/signagegeeks public/signagegeeks
 # /loyalty is served by the loyaltygeeks Vercel project (proxied by cloudflare/worker.js).
 # The old Wallet-card pages stay in hub/loyalty for reference but are no longer published.
 cp branding/final/signagegeeks-icon.png public/icon.png
-cp dashboard/index.html dashboard/app.js dashboard/admins.js dashboard/config.js dashboard/style.css dashboard/logo-white.png public/signage/
+
+if [ "$SIGNAGE_DASHBOARD" = "cloudflare" ]; then
+  NEW=public/signage
+else
+  NEW=public/signage/next
+  mkdir -p "$NEW"
+  cp dashboard/supabase/index.html dashboard/supabase/app.js dashboard/supabase/config.js dashboard/admins.js \
+     dashboard/style.css dashboard/logo-white.png public/signage/
+fi
+cp dashboard/index.html dashboard/app.js dashboard/config.js dashboard/import.html dashboard/style.css dashboard/logo-white.png "$NEW/"
+
 # Off Shopify: send checkout/account links to the shop, and load the logo locally.
-cat >> public/signage/config.js <<'EOF'
-window.SIGNAGE_CONFIG.shopUrl = "https://attiregeeks.com";
+# Stripe Payment Links on the AttireGeeks Stripe account ($15 CAD/screen, $50 CAD/5 screens, monthly).
+SHOP_CONFIG='window.SIGNAGE_CONFIG.shopUrl = "https://attiregeeks.com";
 window.SIGNAGE_CONFIG.assetBase = "/signage/";
-// Stripe Payment Links on the AttireGeeks Stripe account ($15 CAD/screen, $50 CAD/5 screens, monthly).
 window.SIGNAGE_CONFIG.stripeSingleLink = "https://buy.stripe.com/dRm6oHc992Cw33AaFd3cc00";
-window.SIGNAGE_CONFIG.stripePackLink = "https://buy.stripe.com/14A5kDc99cd6bA628H3cc01";
-EOF
-echo "Hub built into public/"
+window.SIGNAGE_CONFIG.stripePackLink = "https://buy.stripe.com/14A5kDc99cd6bA628H3cc01";'
+echo "$SHOP_CONFIG" >> public/signage/config.js
+[ "$NEW" = public/signage ] || echo "$SHOP_CONFIG" >> "$NEW/config.js"
+echo "Hub built into public/ (SignageGeeks dashboard: $SIGNAGE_DASHBOARD)"

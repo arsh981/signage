@@ -4,19 +4,24 @@
 //   /signage      -> /signage/            (redirect)
 //   /apk          -> latest SignageGeeks.apk on GitHub Releases (redirect)
 //   /loyalty/...  -> LoyaltyGeeks app, fetched from its own host and served here
-// Same behaviour as the old vercel.json.
+//   /signage/api/... and /signage/media/... -> SignageGeeks backend (cloudflare/signage/)
+
+import { handleSignage } from "./signage/api.js";
 
 const LOYALTY_ORIGIN = "https://loyaltygeeks.vercel.app";
 const APK_URL =
   "https://github.com/arsh981/signage/releases/latest/download/SignageGeeks.apk";
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
 
     if (path === "/signage") {
       return Response.redirect(new URL("/signage/" + url.search, url), 307);
+    }
+    if (path.startsWith("/signage/api/") || path.startsWith("/signage/media/")) {
+      return handleSignage(request, env, ctx);
     }
     if (path === "/apk") {
       return Response.redirect(APK_URL, 307);
