@@ -6,7 +6,7 @@
 //   /loyalty/...  -> LoyaltyGeeks app, fetched from its own host and served here
 // Same behaviour as the old vercel.json.
 
-const LOYALTY_ORIGIN = "https://loyaltygeeks.vercel.app";
+const LOYALTY_ORIGIN = "https://loyaltygeeks.rajputarsh255.workers.dev";
 const APK_URL =
   "https://github.com/arsh981/signage/releases/latest/download/SignageGeeks.apk";
 
