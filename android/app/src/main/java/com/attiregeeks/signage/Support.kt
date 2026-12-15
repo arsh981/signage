@@ -63,8 +63,11 @@ class Api(base: String, private val appVersion: String, private val anonKey: Str
 
     fun config(token: String): Response = request("GET", "/api/device/config", token, null)
 
-    /** SignageGeeks cloud (Supabase): call a database function. */
+    /** SignageGeeks cloud: call a device function (same calls the old Supabase backend took). */
     fun rpc(fn: String, body: JSONObject): Response = request("POST", "/rest/v1/rpc/$fn", null, body)
+
+    /** SignageGeeks cloud: newest app version, as { versionCode, url }. */
+    fun latestApp(): Response = request("GET", "/app-version", null, null)
 
     /** Downloads a video. [pathOrUrl] is a server path ("/api/...") or a full web address. */
     fun download(pathOrUrl: String, token: String?, dest: File) {

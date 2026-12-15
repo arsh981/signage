@@ -61,6 +61,7 @@ class MainActivity : Activity() {
 
     private lateinit var prefs: Prefs
     private lateinit var cache: MediaCache
+    private lateinit var updater: Updater
     private lateinit var playerView: PlayerView
     private lateinit var imageView: ImageView
     private lateinit var message: TextView
@@ -97,6 +98,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         cache = MediaCache(this)
+        updater = Updater(this) { main.post { offerUpdate() } }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         val match = ViewGroup.LayoutParams.MATCH_PARENT
@@ -233,6 +235,8 @@ class MainActivity : Activity() {
                     isPageMode(server) -> doPageSync(server)
                     else -> doSync(server, allowReRegister = true)
                 }
+                // After the screen is up to date: is there a newer app? (at most every 6 hours)
+                if (isCloudMode(server)) updater.checkInBackground(Api(BuildConfig.CLOUD_URL, BuildConfig.VERSION_NAME))
             } catch (e: Exception) {
                 main.post {
                     if (running && playingVersion == null) {
@@ -289,15 +293,15 @@ class MainActivity : Activity() {
         main.post { applyConfig(json, fromCache = false) }
     }
 
-    // ---------------------------------------------------------------- SignageGeeks cloud (Supabase)
+    // ---------------------------------------------------------------- SignageGeeks cloud (hub Worker)
 
-    private fun cloudAvailable() = BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_ANON_KEY.isNotBlank()
+    private fun cloudAvailable() = BuildConfig.CLOUD_URL.isNotBlank()
 
     private fun isCloudMode(url: String) = url.isBlank() && cloudAvailable()
 
     /** Runs on the background thread. */
     private fun doCloudSync(allowReRegister: Boolean) {
-        val api = Api(BuildConfig.SUPABASE_URL, BuildConfig.VERSION_NAME, BuildConfig.SUPABASE_ANON_KEY)
+        val api = Api(BuildConfig.CLOUD_URL, BuildConfig.VERSION_NAME)
         val token: String = prefs.token ?: run {
             val r = api.rpc("device_register", JSONObject().put("p_model", "${Build.MANUFACTURER} ${Build.MODEL}"))
             val body = r.body
@@ -633,6 +637,7 @@ class MainActivity : Activity() {
             "Choose which screen this TV is",
             "Disconnect this screen (shows a new code)",
             "Allow auto-start after power on",
+            "Check for app update",
             "Exit app",
             "Close menu",
         )
@@ -658,9 +663,28 @@ class MainActivity : Activity() {
                         syncNow()
                     }
                     4 -> openOverlaySettings()
-                    5 -> finishAndRemoveTask()
+                    5 -> {
+                        toast("Checking for an update…")
+                        io.execute {
+                            val found = try { updater.checkNow(Api(BuildConfig.CLOUD_URL, BuildConfig.VERSION_NAME)) } catch (e: Exception) { false }
+                            main.post { if (found) offerUpdate() else toast("This is the newest version (${BuildConfig.VERSION_NAME})") }
+                        }
+                    }
+                    6 -> finishAndRemoveTask()
                 }
             }
+            .show()
+    }
+
+    /** A newer app has been downloaded: ask on screen, then hand it to Android's installer. */
+    private fun offerUpdate() {
+        if (isFinishing || !running || updater.offered) return
+        updater.offered = true
+        AlertDialog.Builder(this)
+            .setTitle("SignageGeeks update")
+            .setMessage("A new version of the SignageGeeks app is ready. Install it now? Your screen stays connected.")
+            .setPositiveButton("Install") { _, _ -> updater.install(this) }
+            .setNegativeButton("Later", null)
             .show()
     }
 
