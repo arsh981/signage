@@ -6,10 +6,25 @@
 <meta name="robots" content="noindex">
 <title>SignageGeeks Dashboard</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="/hub-bar.css">
 </head>
 <body>
+
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
+<template id="hubBar"><div class="hub-bar"><div class="in">
+  <a class="home" href="/">&larr; Geeks Hub</a><span class="sep"></span>
+  <a class="cur" href="/signagegeeks/">SignageGeeks</a>
+  <a href="/loyalty">LoyaltyGeeks</a>
+  <a class="shop" href="https://attiregeeks.com">AttireGeeks shop</a>
+</div></div></template>
+<script>
+  // app.js replaces the page body, so add the Geeks Hub bar back on top afterwards.
+  (function () {
+    var t = document.getElementById('hubBar');
+    if (t && !document.querySelector('.hub-bar')) document.body.prepend(t.content.cloneNode(true));
+  })();
+</script>
 </body>
 </html>
