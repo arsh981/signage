@@ -54,9 +54,9 @@
       <div class="sg-price sg-best" data-plan="pack5">
         <span class="sg-badge">Best value</span>
         <h3>5-screen package</h3>
-        <div class="sg-amt">$30 <span>CAD / month for 5 screens</span></div>
+        <div class="sg-amt">$50 <span>CAD / month for 5 screens</span></div>
         <div class="sg-qty"><button type="button" class="sg-minus" aria-label="Fewer">−</button><b class="sg-n">1</b><button type="button" class="sg-plus" aria-label="More">+</button><span class="sg-qlabel">package = 5 screens</span></div>
-        <p class="sg-total">$30 CAD every month</p>
+        <p class="sg-total">$50 CAD every month</p>
         <button type="button" class="sg-cta sg-buy">Buy now</button>
       </div>
     </div>
@@ -75,7 +75,7 @@
     <h2>Questions</h2>
     <details><summary>What TV do I need?</summary><p>Any TV with Android TV or Google TV built in, or any TV with an HDMI port plus a Google TV Streamer, Fire TV Stick or Android TV box.</p></details>
     <details><summary>Can I make my ads in Canva?</summary><p>Yes. Download your Canva design as MP4 (video) or PNG (image) and upload it to your dashboard.</p></details>
-    <details><summary>How do I pay?</summary><p>Click Buy now on this page, or later in the Billing tab of your dashboard. Pick $15 per screen or the $30 5-screen package. You're billed monthly through our secure shop until you cancel, with no shipping charges.</p></details>
+    <details><summary>How do I pay?</summary><p>Click Buy now on this page, or later in the Billing tab of your dashboard. Pick $15 per screen or the $50 5-screen package. You're billed monthly through our secure shop until you cancel, with no shipping charges.</p></details>
     <details><summary>Can I cancel?</summary><p>Yes, anytime. Your screens keep working until the end of the month you paid for.</p></details>
   </div></section>
 
@@ -97,7 +97,7 @@
   // ---------- Buy now: monthly subscription via the AttireGeeks shop cart ----------
   const PLANS = {
     single: { handle: 'signagegeeks-1-screen-monthly', price: 15, unit: (n) => n === 1 ? 'screen' : 'screens' },
-    pack5: { handle: 'signagegeeks-5-screen-package-monthly', price: 30, unit: (n) => (n === 1 ? 'package' : 'packages') + ' = ' + n * 5 + ' screens' },
+    pack5: { handle: 'signagegeeks-5-screen-package-monthly', price: 50, unit: (n) => (n === 1 ? 'package' : 'packages') + ' = ' + n * 5 + ' screens' },
   };
   const err = root.querySelector('.sg-err');
   root.querySelectorAll('.sg-price[data-plan]').forEach((card) => {
