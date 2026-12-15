@@ -17,5 +17,8 @@ cp dashboard/index.html dashboard/app.js dashboard/admins.js dashboard/config.js
 cat >> public/signage/config.js <<'EOF'
 window.SIGNAGE_CONFIG.shopUrl = "https://attiregeeks.com";
 window.SIGNAGE_CONFIG.assetBase = "/signage/";
+// Stripe Payment Links on the AttireGeeks Stripe account ($15 CAD/screen, $50 CAD/5 screens, monthly).
+window.SIGNAGE_CONFIG.stripeSingleLink = "https://buy.stripe.com/dRm6oHc992Cw33AaFd3cc00";
+window.SIGNAGE_CONFIG.stripePackLink = "https://buy.stripe.com/14A5kDc99cd6bA628H3cc01";
 EOF
 echo "Hub built into public/"
