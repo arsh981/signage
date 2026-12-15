@@ -12,7 +12,9 @@ cp -R hub/signagegeeks public/signagegeeks
 # /loyalty is served by the loyaltygeeks Vercel project (proxied by cloudflare/worker.js).
 # The old Wallet-card pages stay in hub/loyalty for reference but are no longer published.
 cp branding/final/signagegeeks-icon.png public/icon.png
-cp dashboard/index.html dashboard/app.js dashboard/admins.js dashboard/config.js dashboard/style.css dashboard/logo-white.png dashboard/logo-dark.png public/signage/
+# /favicon.ico: browsers ask for it on every page, even without a <link rel="icon">.
+cp hub/favicon.ico public/favicon.ico
+cp dashboard/index.html dashboard/app.js dashboard/admins.js dashboard/config.js dashboard/style.css dashboard/logo-white.png dashboard/logo-dark.png dashboard/favicon.png dashboard/apple-touch-icon.png public/signage/
 # Off Shopify: send checkout/account links to the shop, and load the logo locally.
 cat >> public/signage/config.js <<'EOF'
 window.SIGNAGE_CONFIG.shopUrl = "https://attiregeeks.com";
