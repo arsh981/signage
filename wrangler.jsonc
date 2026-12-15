@@ -14,5 +14,7 @@
     "run_worker_first": ["/signage", "/apk", "/loyalty", "/loyalty/*"],
     "not_found_handling": "none"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Needed by `wrangler preview`, which Cloudflare runs for pull request previews.
+  "previews": {}
 }
