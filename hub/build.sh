@@ -6,7 +6,9 @@
 set -e
 rm -rf public
 mkdir -p public/signage
-cp hub/index.html hub/hub.css public/
+cp hub/index.html hub/hub.css hub/hub-bar.css public/
+# SignageGeeks landing page ("Learn more"), with the TV app download.
+cp -R hub/signagegeeks public/signagegeeks
 # /loyalty is served by the loyaltygeeks Vercel project (proxied by cloudflare/worker.js).
 # The old Wallet-card pages stay in hub/loyalty for reference but are no longer published.
 cp branding/final/signagegeeks-icon.png public/icon.png

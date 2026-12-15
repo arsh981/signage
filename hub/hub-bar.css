@@ -1,0 +1,10 @@
+/* Thin bar linking the Geeks Hub apps; same look as LoyaltyGeeks' hub bar. */
+.hub-bar { background: #0f172a; color: #cbd5e1; font: 12px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; border-bottom: 1px solid #1e293b; }
+.hub-bar .in { max-width: 1120px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 18px; }
+.hub-bar a { color: #cbd5e1; text-decoration: none; }
+.hub-bar a:hover { color: #fff; }
+.hub-bar .home { font-weight: 600; color: #fff; }
+.hub-bar .sep { width: 1px; height: 14px; background: #334155; }
+.hub-bar .cur { font-weight: 600; color: #fff; }
+.hub-bar .shop { margin-left: auto; }
+@media (max-width: 560px) { .hub-bar .shop { display: none; } }
