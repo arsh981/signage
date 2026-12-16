@@ -3,12 +3,14 @@
 // only handles the few addresses that are not plain files:
 //   /signage      -> /signage/            (redirect)
 //   /apk          -> latest SignageGeeks.apk on GitHub Releases (redirect)
-//   /loyalty/...  -> LoyaltyGeeks app, fetched from its own host and served here
+//   /loyalty/...  -> LoyaltyGeeks app (the "loyaltygeeks" Worker, through the LOYALTY service binding)
 //   /signage/api/... and /signage/media/... -> SignageGeeks backend (cloudflare/signage/)
 
 import { handleSignage } from "./signage/api.js";
 
-const LOYALTY_ORIGIN = "https://loyaltygeeks.vercel.app";
+// The loyaltygeeks Worker's own address. Requests go through the LOYALTY service binding
+// (Workers can't fetch another workers.dev Worker on the same account by URL).
+const LOYALTY_ORIGIN = "https://loyaltygeeks.rajputarsh255.workers.dev";
 const APK_URL =
   "https://github.com/arsh981/signage/releases/latest/download/SignageGeeks.apk";
 
@@ -27,19 +29,19 @@ export default {
       return Response.redirect(APK_URL, 307);
     }
     if (path === "/loyalty" || path.startsWith("/loyalty/")) {
-      return proxyLoyalty(request, url);
+      return proxyLoyalty(request, url, env);
     }
     return env.ASSETS.fetch(request);
   },
 };
 
-async function proxyLoyalty(request, url) {
+async function proxyLoyalty(request, url, env) {
   const target = new URL(url.pathname + url.search, LOYALTY_ORIGIN);
   const headers = new Headers(request.headers);
   headers.set("X-Forwarded-Host", url.host);
   headers.set("X-Forwarded-Proto", url.protocol.replace(":", ""));
 
-  const upstream = await fetch(target, {
+  const upstream = await (env.LOYALTY ? env.LOYALTY.fetch.bind(env.LOYALTY) : fetch)(target, {
     method: request.method,
     headers,
     body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,

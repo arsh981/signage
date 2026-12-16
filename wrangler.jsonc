@@ -28,5 +28,9 @@
     // versionCode of the newest TV app; TVs on an older one offer to update.
     "TV_APP_VERSION_CODE": "0"
   },
-  "observability": { "enabled": true }
+  // /loyalty is served by the loyaltygeeks Worker on the same account.
+  "services": [{ "binding": "LOYALTY", "service": "loyaltygeeks" }],
+  "observability": { "enabled": true },
+  // Needed by `wrangler preview`, which Cloudflare runs for pull request previews.
+  "previews": {}
 }

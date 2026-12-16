@@ -15,7 +15,7 @@ by the Worker itself on the first request (bump `SCHEMA_VERSION` in `db.js` when
 The TV app calls `/signage/api/rest/v1/rpc/device_register` and `.../device_config`, the same calls and
 answers as Supabase, so the app only needs the new address.
 
-## Worker settings (Cloudflare > Workers > attiregeeks-hub > Settings > Variables and Secrets)
+## Worker settings (Cloudflare > Workers > signage (the hub Worker) > Settings > Variables and Secrets)
 
 | Name | Type | Value |
 |---|---|---|

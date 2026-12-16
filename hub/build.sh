@@ -2,7 +2,7 @@
 # Builds hub.attiregeeks.com into ./public (served by Cloudflare: see wrangler.jsonc; vercel.json kept until the move is done)
 #   /          -> hub landing page (hub/)
 #   /signage/  -> SignageGeeks dashboard (dashboard/), API at /signage/api (cloudflare/signage/)
-#   /loyalty   -> LoyaltyGeeks app (proxied to loyaltygeeks.vercel.app by cloudflare/worker.js)
+#   /loyalty   -> LoyaltyGeeks app (the loyaltygeeks Worker, proxied by cloudflare/worker.js)
 set -e
 
 # Which SignageGeeks dashboard is live at /signage/ while moving off Supabase:
@@ -15,19 +15,22 @@ mkdir -p public/signage
 cp hub/index.html hub/hub.css hub/hub-bar.css public/
 # SignageGeeks landing page ("Learn more"), with the TV app download.
 cp -R hub/signagegeeks public/signagegeeks
-# /loyalty is served by the loyaltygeeks Vercel project (proxied by cloudflare/worker.js).
+# /loyalty is served by the loyaltygeeks Worker (proxied by cloudflare/worker.js).
 # The old Wallet-card pages stay in hub/loyalty for reference but are no longer published.
 cp branding/final/signagegeeks-icon.png public/icon.png
+# /favicon.ico: browsers ask for it on every page, even without a <link rel="icon">.
+cp hub/favicon.ico public/favicon.ico
 
+ASSETS="dashboard/style.css dashboard/logo-white.png dashboard/logo-dark.png dashboard/favicon.png dashboard/apple-touch-icon.png"
 if [ "$SIGNAGE_DASHBOARD" = "cloudflare" ]; then
   NEW=public/signage
 else
   NEW=public/signage/next
   mkdir -p "$NEW"
-  cp dashboard/supabase/index.html dashboard/supabase/app.js dashboard/supabase/config.js dashboard/admins.js \
-     dashboard/style.css dashboard/logo-white.png public/signage/
+  cp dashboard/supabase/index.html dashboard/supabase/app.js dashboard/supabase/config.js dashboard/admins.js public/signage/
+  cp $ASSETS public/signage/
 fi
-cp dashboard/index.html dashboard/app.js dashboard/config.js dashboard/import.html dashboard/style.css dashboard/logo-white.png "$NEW/"
+cp dashboard/index.html dashboard/app.js dashboard/config.js dashboard/import.html $ASSETS "$NEW/"
 
 # Off Shopify: send checkout/account links to the shop, and load the logo locally.
 # Stripe Payment Links on the AttireGeeks Stripe account ($15 CAD/screen, $50 CAD/5 screens, monthly).
