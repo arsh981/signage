@@ -19,11 +19,11 @@
   "rewrites": [
     {
       "source": "/loyalty",
-      "destination": "https://loyaltygeeks.vercel.app/loyalty"
+      "destination": "https://loyaltygeeks.rajputarsh255.workers.dev/loyalty"
     },
     {
       "source": "/loyalty/:path*",
-      "destination": "https://loyaltygeeks.vercel.app/loyalty/:path*"
+      "destination": "https://loyaltygeeks.rajputarsh255.workers.dev/loyalty/:path*"
     }
   ]
 }
