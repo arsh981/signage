@@ -2,3 +2,5 @@ node_modules/
 server/data/
 .DS_Store
 public/
+.dev.vars
+.wrangler/

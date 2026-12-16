@@ -1,8 +1,8 @@
-// SignageGeeks dashboard. Runs on attiregeeks.com/pages/signage-dashboard (or this folder's index.html).
-// Needs window.SIGNAGE_CONFIG = { supabaseUrl, supabaseAnonKey } (config.js) and supabase-js v2.
+// SignageGeeks dashboard at hub.attiregeeks.com/signage/.
+// Talks to the SignageGeeks API on the same site (/signage/api, cloudflare/signage/api.js).
 (() => {
   const cfg = window.SIGNAGE_CONFIG || {};
-  const MAX_MB = 50; // Supabase free plan upload limit per file
+  const MAX_MB = 50; // upload limit per file (checked again by the API)
   const ASSETS = cfg.assetBase || 'https://arsh981.github.io/signage/dashboard/';
   const LOGO_LIGHT = ASSETS + 'logo-dark.png'; // dark text, for the light theme
   const LOGO_DARK = ASSETS + 'logo-white.png'; // white text, for the dark theme
@@ -142,11 +142,20 @@
   <div id="toast" class="toast hidden"></div>`;
 
   const $ = (s) => document.querySelector(s);
-  if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase) {
-    document.body.innerHTML = '<p style="padding:40px;color:#fff;font-family:system-ui">SignageGeeks is not configured yet (missing Supabase settings).</p>';
-    return;
+  const API = (cfg.apiBase || '/signage/api').replace(/\/$/, '');
+  // Every call goes to the SignageGeeks API with the login cookie. Writes carry X-Signage: 1,
+  // which the API requires (a form on another site can't send it).
+  async function api(method, path, body) {
+    const res = await fetch(API + path, {
+      method, credentials: 'same-origin',
+      headers: { 'X-Signage': '1', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => null);
+    if (res.status === 401 && path !== '/auth/login' && path !== '/auth/me') { showLogin(); }
+    if (!res.ok) throw new Error((data && data.error) || `Something went wrong (HTTP ${res.status})`);
+    return data;
   }
-  const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
   let state = { videos: [], playlists: [], screens: [] };
   const drafts = {};
 
@@ -166,7 +175,6 @@
     const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden');
     clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), 2800);
   }
-  const check = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
 
   function modal(title, html, onOk, okLabel = 'Save') {
     $('#modal').classList.remove('wide');
@@ -209,7 +217,6 @@
 
   // ---------- auth ----------
   let signupMode = false;
-  const pageUrl = location.origin + location.pathname;
   function showLogin() { $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
   function setSignup(on) {
     signupMode = on;
@@ -226,39 +233,24 @@
     e.preventDefault();
     const email = $('#email').value.trim();
     if (!email) { $('#loginError').textContent = 'Type your email above first, then click “Forgot password?” again.'; return; }
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: pageUrl });
-    $('#loginError').textContent = error ? error.message : 'Check your email for a link to set a new password.';
+    // No password emails yet: an admin sets a temporary password from the Customers tab.
+    $('#loginError').textContent = 'Password reset emails are not switched on yet. Contact AttireGeeks and we will set a new password for ' + email + '.';
   };
   $('#loginForm').onsubmit = async (e) => {
     e.preventDefault();
     $('#loginError').textContent = '';
     const email = $('#email').value.trim(), password = $('#password').value;
     if (signupMode) {
-      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: pageUrl, data: { business_name: $('#bizName').value.trim() } } });
-      if (error) { $('#loginError').textContent = error.message; return; }
-      if (!data.session) { $('#loginError').textContent = 'Almost done! Check your email and click the confirmation link, then sign in here.'; setSignup(false); return; }
+      try { await api('POST', '/auth/signup', { email, password, business_name: $('#bizName').value.trim() }); }
+      catch (e) { $('#loginError').textContent = e.message; return; }
     } else {
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) {
-        $('#loginError').textContent = error.message === 'Invalid login credentials' ? 'Wrong email or password'
-          : /confirm/i.test(error.message) ? 'Please confirm your email first (check your inbox).' : error.message;
-        return;
-      }
+      try { await api('POST', '/auth/login', { email, password }); }
+      catch (e) { $('#loginError').textContent = e.message; return; }
     }
     $('#password').value = '';
     boot();
   };
-  $('#logout').onclick = async () => { await sb.auth.signOut(); showLogin(); };
-  sb.auth.onAuthStateChange((event) => {
-    if (event === 'PASSWORD_RECOVERY') {
-      modal('Set a new password', '<input id="m_pw" type="password" placeholder="New password (8+ characters)" minlength="8">', async () => {
-        const pw = $('#m_pw').value;
-        if (pw.length < 8) throw new Error('Use at least 8 characters');
-        check(await sb.auth.updateUser({ password: pw }));
-        toast('Password updated'); boot();
-      }, 'Save password');
-    }
-  });
+  $('#logout').onclick = async () => { await api('POST', '/auth/logout').catch(() => {}); showLogin(); };
 
   document.querySelectorAll('.tab').forEach((b) => (b.onclick = () => {
     document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === b));
@@ -282,11 +274,11 @@
 
   // ---------- data ----------
   async function loadScreens() {
-    state.screens = check(await sb.from('screens').select('id,name,playlist_id,media_id,items,muted,model,app_version,last_seen,paired_at').order('paired_at'));
+    state.screens = await api('GET', '/screens');
   }
   let account = null;
   async function loadAccount() {
-    account = check(await sb.rpc('my_account'));
+    account = await api('GET', '/account');
     $('#custTab').classList.toggle('hidden', !(account && account.status === 'owner'));
     if (account) {
       const name = account.business_name || account.email || '';
@@ -299,11 +291,8 @@
   }
   async function refresh() {
     await loadAccount().catch(() => {});
-    const [v, p] = await Promise.all([
-      sb.from('videos').select('*').order('created_at', { ascending: false }),
-      sb.from('playlists').select('*').order('created_at'),
-    ]);
-    state.videos = check(v); state.playlists = check(p);
+    const [v, p] = await Promise.all([api('GET', '/media'), api('GET', '/playlists')]);
+    state.videos = v; state.playlists = p;
     await loadScreens();
     render();
   }
@@ -443,9 +432,9 @@
     });
   }
   const renameScreen = (s) => modal('Rename screen', `<input id="m_name" value="${esc(s.name)}">`,
-    async () => { check(await sb.from('screens').update({ name: $('#m_name').value.trim() || s.name }).eq('id', s.id)); refresh(); });
+    async () => { await api('PATCH', '/screens/' + s.id, { name: $('#m_name').value.trim() || s.name }); refresh(); });
   const removeScreen = (s) => modal('Remove screen?', `<p class="muted">“${esc(s.name)}” will be disconnected. The TV will show a new code you can use to connect it again.</p>`,
-    async () => { check(await sb.from('screens').delete().eq('id', s.id)); screenDrafts.delete(s.id); openScreenId = null; refresh(); }, 'Remove');
+    async () => { await api('DELETE', '/screens/' + s.id); screenDrafts.delete(s.id); openScreenId = null; refresh(); }, 'Remove');
 
   // One screen: what it plays on the left, the content library on the right (Able Sign style).
   let libQuery = '';
@@ -528,7 +517,7 @@
     saveBtn.onclick = async () => {
       saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
       try {
-        check(await sb.from('screens').update(screenDrafts.get(id)).eq('id', id));
+        await api('PATCH', '/screens/' + id, screenDrafts.get(id));
         screenDrafts.delete(id);
         toast('Saved. The TV updates within 30 seconds');
         refresh();
@@ -557,7 +546,7 @@
           const sc = state.screens.find((x) => x.id === sid);
           const cur = customItems(sc);
           const items = only ? [id] : cur.includes(id) ? cur : [...cur, id];
-          check(await sb.from('screens').update({ items, media_id: null, playlist_id: null }).eq('id', sid));
+          await api('PATCH', '/screens/' + sid, { items, media_id: null, playlist_id: null });
         }
         toast('Done. The TV switches within 30 seconds'); refresh();
       }, 'Play now');
@@ -586,19 +575,18 @@
       const v = state.videos.find((x) => x.id === id);
       card.querySelector('.media-pic').onclick = () => previewMedia(v);
       const rename = () => modal('Rename', `<input id="m_name" value="${esc(v.name)}">`,
-        async () => { check(await sb.from('videos').update({ name: $('#m_name').value.trim() || v.name }).eq('id', id)); refresh(); });
+        async () => { await api('PATCH', '/media/' + id, { name: $('#m_name').value.trim() || v.name }); refresh(); });
       const secs = () => modal('How long should this image show?', `<label class="field">Seconds on screen</label><input id="m_secs" type="number" min="2" max="3600" value="${v.duration || 10}">`,
         async () => {
           const n = Math.round(Number($('#m_secs').value));
           if (!(n >= 2 && n <= 3600)) throw new Error('Choose between 2 and 3600 seconds');
-          check(await sb.from('videos').update({ duration: n }).eq('id', id)); refresh();
+          await api('PATCH', '/media/' + id, { duration: n }); refresh();
         });
       const del = () => {
         const used = state.playlists.filter((p) => (p.items || []).includes(id)).map((p) => p.name);
         modal('Delete?', `<p class="muted">“${esc(v.name)}” will be deleted for good${used.length ? ' and removed from: ' + esc(used.join(', ')) : ''}.</p>`,
           async () => {
-            check(await sb.from('videos').delete().eq('id', id));
-            await sb.storage.from('videos').remove([v.path]);
+            await api('DELETE', '/media/' + id);
             refresh();
           }, 'Delete');
       };
@@ -651,7 +639,7 @@
       card.querySelector('.save').onclick = async () => {
         try {
           const d = draft();
-          check(await sb.from('playlists').update({ name: d.name.trim() || p.name, items: d.items }).eq('id', id));
+          await api('PATCH', '/playlists/' + id, { name: d.name.trim() || p.name, items: d.items });
           delete drafts[id]; toast('Playlist saved. TVs update within 30 seconds'); refresh();
         } catch (e) { toast(e.message); }
       };
@@ -659,7 +647,7 @@
       if (discard) discard.onclick = () => { delete drafts[id]; renderPlaylists(); };
       card.querySelector('.kebab').onclick = (e) => openMenu(e.currentTarget, [
         ['Delete playlist', () => modal('Delete playlist?', `<p class="muted">“${esc(p.name)}” will be deleted. Screens playing it will go blank until you choose another playlist. Your videos are kept.</p>`,
-          async () => { check(await sb.from('playlists').delete().eq('id', id)); delete drafts[id]; refresh(); }, 'Delete'), true],
+          async () => { await api('DELETE', '/playlists/' + id); delete drafts[id]; refresh(); }, 'Delete'), true],
       ]);
     });
   }
@@ -769,14 +757,10 @@
   const endOfDay = (v) => new Date(v + 'T23:59:59').toISOString();
   const plusMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
   const tempPw = () => { const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint32Array(10)); return [...r].map((n) => a[n % a.length]).join(''); };
-  async function callAdmin(body) {
-    const { data, error } = await sb.functions.invoke('admin-users', { body });
-    if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} throw new Error(m); }
-    return data;
-  }
+  const callAdmin = (body) => api('POST', body.action === 'create' ? '/admin/create-user' : '/admin/reset-password', body);
   async function loadCustomers() {
     if (!account || account.status !== 'owner') return;
-    customers = check(await sb.rpc('admin_accounts')) || [];
+    customers = (await api('GET', '/admin/accounts')) || [];
     renderCustomers();
     renderAdmins();
   }
@@ -800,15 +784,14 @@
       const c = list[+tr.dataset.i];
       tr.querySelector('.edit').onclick = () => planModal(c);
       const un = tr.querySelector('.unpend');
-      if (un) un.onclick = () => modal('Remove?', `<p class="muted">The saved plan for ${esc(c.email)} will be removed.</p>`, async () => { check(await sb.rpc('admin_remove_pending', { p_email: c.email })); loadCustomers(); }, 'Remove');
+      if (un) un.onclick = () => modal('Remove?', `<p class="muted">The saved plan for ${esc(c.email)} will be removed.</p>`, async () => { await api('POST', '/admin/remove-pending', { email: c.email }); loadCustomers(); }, 'Remove');
       const del = tr.querySelector('.del');
       if (del) del.onclick = () => modal(`Delete ${c.business_name || c.email}?`,
         `<p>This permanently deletes their SignageGeeks account: all screens, playlists, videos and pictures. Their TVs stop playing. This cannot be undone.</p>
          <label class="field">Type DELETE to confirm</label><input id="m_conf" autocomplete="off">`,
         async () => {
           if ($('#m_conf').value.trim().toUpperCase() !== 'DELETE') throw new Error('Type DELETE to confirm');
-          const paths = check(await sb.rpc('admin_delete_account', { p_email: c.email })) || [];
-          for (let k = 0; k < paths.length; k += 100) await sb.storage.from('videos').remove(paths.slice(k, k + 100));
+          await api('POST', '/admin/delete-account', { email: c.email });
           toast('Account deleted'); loadCustomers();
         }, 'Delete');
       const pw = tr.querySelector('.pw');
@@ -828,12 +811,12 @@
     el.querySelectorAll('tr[data-a]').forEach((tr) => {
       const c = admins[+tr.dataset.a]; const rm = tr.querySelector('.rm');
       if (rm) rm.onclick = () => modal('Remove admin?', `<p class="muted">${esc(c.email)} will lose admin access. Their login stays.</p>`,
-        async () => { check(await sb.rpc('admin_set_owner', { p_email: c.email, p_owner: false })); toast('Admin removed'); loadCustomers(); }, 'Remove');
+        async () => { await api('POST', '/admin/set-owner', { email: c.email, owner: false }); toast('Admin removed'); loadCustomers(); }, 'Remove');
     });
   }
   $('#addAdminBtn').onclick = () => modal('Add admin', `<p class="muted">They get full access, the same as you. Their login must exist already.</p>
       <label class="field">Their email</label><input id="m_email" type="email" placeholder="name@example.com">`,
-    async () => { check(await sb.rpc('admin_set_owner', { p_email: $('#m_email').value, p_owner: true })); toast('Admin added'); loadCustomers(); }, 'Add admin');
+    async () => { await api('POST', '/admin/set-owner', { email: $('#m_email').value, owner: true }); toast('Admin added'); loadCustomers(); }, 'Add admin');
 
   function planModal(c) {
     const isNew = !c;
@@ -855,13 +838,13 @@
         const gb = $('#m_gb').value ? Number($('#m_gb').value) : null;
         if (!$('#m_until').value) throw new Error('Choose an end date');
         if (isNew && pwd.length < 8) throw new Error('Temporary password needs 8+ characters');
-        check(await sb.rpc('admin_set_plan', { p_email: email, p_business: biz, p_screens: screens, p_until: endOfDay($('#m_until').value), p_quota_gb: gb }));
+        await api('POST', '/admin/plan', { email, business_name: biz, screens, until: endOfDay($('#m_until').value), quota_gb: gb });
         if (isNew) {
           const r = await callAdmin({ action: 'create', email, password: pwd, business_name: biz });
           loadCustomers();
           if (r && r.existed) { toast('Plan saved. They already had a login, so their password was not changed.'); return; }
           setTimeout(() => modal('Customer added', `<p>Send them these details:</p>
-            <p class="copybox">Sign in: https://attiregeeks.com/pages/signage-dashboard<br>Email: ${esc(email.toLowerCase())}<br>Password: ${esc(pwd)}</p>
+            <p class="copybox">Sign in: https://hub.attiregeeks.com/signage/<br>Email: ${esc(email.toLowerCase())}<br>Password: ${esc(pwd)}</p>
             <p class="muted">They can change the password after signing in.</p>`, async () => {}, 'Done'), 50);
         } else { toast('Plan saved'); loadCustomers(); }
       }, isNew ? 'Add customer' : 'Save');
@@ -874,7 +857,7 @@
 
   $('#pwBtn').onclick = () => modal('Change your password', '<input id="m_pw" type="password" placeholder="New password (8+ characters)" minlength="8" autocomplete="new-password">', async () => {
     const pw = $('#m_pw').value; if (pw.length < 8) throw new Error('Use at least 8 characters');
-    check(await sb.auth.updateUser({ password: pw })); toast('Password updated');
+    await api('POST', '/auth/password', { password: pw }); toast('Password updated');
   }, 'Save password');
 
   // ---------- actions ----------
@@ -886,12 +869,12 @@
       <label class="check"><input type="checkbox" id="m_mute"> Mute sound</label>`,
     async () => {
       const play = parsePlay($('#m_pl').value);
-      check(await sb.rpc('pair_screen', { p_code: $('#m_code').value, p_name: $('#m_name').value, p_playlist: play.playlist_id, p_media: play.media_id, p_muted: $('#m_mute').checked }));
+      await api('POST', '/screens/pair', { code: $('#m_code').value, name: $('#m_name').value, playlist_id: play.playlist_id, media_id: play.media_id, muted: $('#m_mute').checked });
       toast('Screen connected'); refresh();
     }, 'Connect');
 
   $('#addPlaylistBtn').onclick = () => modal('New playlist', '<input id="m_name" placeholder="e.g. Weekend specials">',
-    async () => { check(await sb.from('playlists').insert({ name: $('#m_name').value.trim() || 'New playlist' })); refresh(); }, 'Create');
+    async () => { await api('POST', '/playlists', { name: $('#m_name').value.trim() || 'New playlist' }); refresh(); }, 'Create');
 
   // uploads (XHR so we can show progress)
   const getDuration = (file) => new Promise((resolve) => {
@@ -915,17 +898,15 @@
     if (account && account.used_bytes + file.size > account.quota_bytes) return finish('Not enough storage on your plan. Delete old media or add screens in Billing.', false);
     if (account && !account.active) return finish('Your trial has ended. Subscribe in the Billing tab.', false);
     const ext = (file.name.split('.').pop() || (isImage ? 'jpg' : 'mp4')).toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
-    const { data: { session } } = await sb.auth.getSession();
-    if (!session) { showLogin(); return; }
-    const path = `${session.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const duration = isImage ? 10 : await getDuration(file);
-    const ok = await new Promise((resolve) => {
+    const qs = new URLSearchParams({ name: file.name.replace(/\.[^.]+$/, '').slice(0, 120), ext, kind: isImage ? 'image' : 'video', duration: String(duration || '') });
+    await new Promise((resolve) => {
+      // XHR (not fetch) so the bar can show upload progress. The API saves the file and its row together.
       const xhr = new XMLHttpRequest();
-      xhr.open('POST', `${cfg.supabaseUrl}/storage/v1/object/videos/${path}`);
-      xhr.setRequestHeader('Authorization', 'Bearer ' + session.access_token);
-      xhr.setRequestHeader('apikey', cfg.supabaseAnonKey);
+      xhr.open('POST', `${API}/media/upload?${qs}`);
+      xhr.withCredentials = true;
+      xhr.setRequestHeader('X-Signage', '1');
       xhr.setRequestHeader('Content-Type', file.type || (isImage ? 'image/jpeg' : 'video/mp4'));
-      xhr.setRequestHeader('x-upsert', 'false');
       xhr.upload.onprogress = (e) => {
         if (!e.lengthComputable) return;
         const p = Math.round((e.loaded / e.total) * 100);
@@ -933,23 +914,14 @@
         row.querySelector('.pct').textContent = p + '%';
       };
       xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) return resolve(true);
-        let msg = 'Upload failed'; try { msg = JSON.parse(xhr.responseText).message || msg; } catch {}
+        if (xhr.status >= 200 && xhr.status < 300) { finish('Done', true); loadAccount().catch(() => {}); return resolve(true); }
+        if (xhr.status === 401) showLogin();
+        let msg = 'Upload failed'; try { msg = JSON.parse(xhr.responseText).error || msg; } catch {}
         finish(msg, false); resolve(false);
       };
       xhr.onerror = () => { finish('Upload failed (network)', false); resolve(false); };
       xhr.send(file);
     });
-    if (!ok) return;
-    const url = sb.storage.from('videos').getPublicUrl(path).data.publicUrl;
-    try {
-      check(await sb.from('videos').insert({ name: file.name.replace(/\.[^.]+$/, '').slice(0, 120), path, url, ext, size: file.size, duration: duration || null, kind: isImage ? 'image' : 'video' }));
-      finish('Done', true);
-      await loadAccount().catch(() => {});
-    } catch (e) {
-      await sb.storage.from('videos').remove([path]);
-      finish(/row-level security/.test(e.message) ? 'Not enough storage on your plan, or your trial has ended.' : e.message, false);
-    }
   }
   async function uploadFiles(files) { for (const f of files) await uploadFile(f); refresh(); }
   $('#fileInput').onchange = (e) => { uploadFiles([...e.target.files]); e.target.value = ''; };
@@ -960,8 +932,8 @@
 
   // ---------- boot ----------
   async function boot() {
-    const { data: { session } } = await sb.auth.getSession();
-    if (!session) { if (location.hash === '#signup') setSignup(true); return showLogin(); }
+    const me = await api('GET', '/auth/me').catch(() => null);
+    if (!me) { if (location.hash === '#signup') setSignup(true); return showLogin(); }
     try {
       await refresh();
       $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
