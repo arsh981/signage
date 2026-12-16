@@ -23,8 +23,29 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Every published APK must be signed with the same key, or TVs can't update to it.
+      # Secrets (Settings > Secrets and variables > Actions): ANDROID_KEYSTORE_BASE64 (the .jks file,
+      # base64), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/signage.jks"
+            echo "SIGNING_KEYSTORE=$RUNNER_TEMP/signage.jks" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::Add the ANDROID_KEYSTORE_BASE64 secret before publishing the app from main."
+            exit 1
+          else
+            echo "No signing key: test build only (not published)."
+          fi
+
       - name: Build APK
         working-directory: android
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
@@ -38,7 +59,9 @@ jobs:
 
       # Publishes the app at a fixed address you can type on the TV:
       # https://github.com/arsh981/signage/releases/latest/download/SignageGeeks.apk
+      # Only builds from main are published: other branches just check that the app builds.
       - name: Publish to Releases
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
