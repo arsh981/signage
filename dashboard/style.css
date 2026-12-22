@@ -121,6 +121,7 @@ main { padding: 18px 25px 60px; }
 .badge { position: absolute; right: 10px; bottom: 10px; font-size: 12px; font-weight: 500; color: #fff; padding: 2px 7px; border-radius: 4px; }
 .badge.on { background: var(--green); }
 .badge.off { background: var(--red); }
+.preview + p + .dl { margin-top: 12px; }
 .media-pic { position: relative; aspect-ratio: 16 / 9; background: #000; }
 .media-pic img, .media-pic video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dur { position: absolute; right: 8px; bottom: 8px; background: rgba(0, 0, 0, .72); color: #fff; font-size: 13px; font-weight: 500; padding: 1px 7px; border-radius: 4px; }
