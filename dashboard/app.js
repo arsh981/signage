@@ -21,6 +21,7 @@
     moon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
     sun: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     dots: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+    down: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>',
     caret: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>',
     tv: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>',
   };
@@ -192,7 +193,7 @@
       catch (e) { $('#modalError').textContent = e.message; }
       finally { $('#modalOk').disabled = false; }
     };
-    $('#modalBody').onkeydown = (e) => { if (e.key === 'Enter') $('#modalOk').click(); };
+    $('#modalBody').onkeydown = (e) => { if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') $('#modalOk').click(); };
   }
   // What a screen can play: a playlist, or one video/image directly.
   const playOptions = (playlistId, mediaId) =>
@@ -312,6 +313,20 @@
     ? `<img src="${esc(v.url)}" alt="" loading="lazy">`
     : `<video src="${esc(v.url)}#t=0.5" preload="metadata" muted playsinline></video>`;
   const thumb = (v, cls = '') => `<div class="thumb ${cls} ${v ? '' : 'missing'}">${mediaEl(v)}</div>`;
+  // Saves the original file under its library name. Both media servers (Supabase storage and
+  // /signage/media) answer ?download=<file name> with the file as an attachment.
+  const fileName = (v) => {
+    const ext = v.ext || (v.kind === 'image' ? 'jpg' : 'mp4');
+    const base = String(v.name || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim() || 'media';
+    return base.toLowerCase().endsWith('.' + ext.toLowerCase()) ? base : `${base}.${ext}`;
+  };
+  function downloadMedia(v) {
+    const a = document.createElement('a');
+    a.href = `${v.url}?download=${encodeURIComponent(fileName(v))}`;
+    a.download = fileName(v);
+    document.body.append(a); a.click(); a.remove();
+    toast('Downloading ' + fileName(v));
+  }
   const kebab = '<button class="kebab" title="More">' + ICON.dots + '</button>';
   // First thing a screen plays, shown inside its TV picture.
   const screenFirst = (s) => vid(customItems(s)[0] || ((state.playlists.find((p) => p.id === s.playlist_id) || {}).items || [])[0]);
@@ -381,7 +396,9 @@
 
   function previewMedia(v) {
     modal(v.name, `<div class="preview">${v.kind === 'image' ? `<img src="${esc(v.url)}" alt="">` : `<video src="${esc(v.url)}" controls autoplay muted playsinline></video>`}</div>
-      <p class="muted">${mediaMeta(v)} · ${v.kind === 'image' ? 'shows for ' + secsOf(v) + ' s' : fmtDur(v.duration)}</p>`, async () => {}, 'Close');
+      <p class="muted">${mediaMeta(v)} · ${v.kind === 'image' ? 'shows for ' + secsOf(v) + ' s' : fmtDur(v.duration)}</p>
+      <button class="btn outline dl">${ICON.down} Download</button>`, async () => {}, 'Close');
+    $('#modalBody .dl').onclick = () => downloadMedia(v);
     $('#modal').classList.add('wide');
   }
   const connectHelp = `<ol class="steps">
@@ -567,6 +584,7 @@
         <div class="media-pic">${mediaEl(v)}<span class="dur">${fmtDur(secsOf(v)) || (v.kind === 'image' ? 'Image' : 'Video')}</span></div>
         <div class="tile-body">
           <div class="tile-text"><div class="tile-name">${esc(v.name)}</div><div class="tile-meta">${mediaMeta(v)}</div></div>
+          <button class="kebab dl" title="Download" aria-label="Download">${ICON.down}</button>
           ${kebab}
         </div>
       </div>`).join('');
@@ -590,9 +608,11 @@
             refresh();
           }, 'Delete');
       };
-      card.querySelector('.kebab').onclick = (e) => openMenu(e.currentTarget, [
+      card.querySelector('.dl').onclick = () => downloadMedia(v);
+      card.querySelector('.kebab:not(.dl)').onclick = (e) => openMenu(e.currentTarget, [
         ['Preview', () => previewMedia(v)],
         ['Play on screen…', () => playOn(v)],
+        ['Download', () => downloadMedia(v)],
         ['Rename', rename],
         ...(v.kind === 'image' ? [['Seconds on screen', secs]] : []),
         ['Delete', del, true],
