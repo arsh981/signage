@@ -16,6 +16,7 @@ cp hub/index.html hub/hub.css hub/hub-bar.css public/
 cp -R hub/fonts public/fonts
 # SignageGeeks landing page ("Learn more"), with the TV app download.
 cp -R hub/signagegeeks public/signagegeeks
+rm public/signagegeeks/make-scene.py
 # /loyalty is served by the loyaltygeeks Worker (proxied by cloudflare/worker.js).
 # The old Wallet-card pages stay in hub/loyalty for reference but are no longer published.
 cp branding/final/signagegeeks-icon.png public/icon.png

@@ -5,19 +5,131 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SignageGeeks · Turn any TV into a digital menu board</title>
 <meta name="description" content="Upload videos and images and play them on your shop TVs. Change them from your phone. Works on any Android TV.">
+<meta name="theme-color" content="#2b1233">
 <link rel="icon" href="/signagegeeks/icon.png">
+<link rel="preload" href="/fonts/marcellus.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/hub.css">
 <link rel="stylesheet" href="/hub-bar.css">
 <link rel="stylesheet" href="/signagegeeks/landing.css">
-<style>body{margin:0;background:#0b0d12}</style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <div class="hub-bar"><div class="in">
   <a class="home" href="/">&larr; Geeks Hub</a><span class="sep"></span>
   <a class="cur" href="/signagegeeks/">SignageGeeks</a>
   <a href="/loyalty">LoyaltyGeeks</a>
   <a class="shop" href="https://attiregeeks.com">AttireGeeks shop</a>
 </div></div>
-<div id="sg-landing"></div>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="/signagegeeks/">SignageGeeks</a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#questions">Questions</a>
+      <a class="signin" href="/signage/">Sign in</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap hero-in">
+      <div class="lead">
+        <h1>Turn any TV into a menu board</h1>
+        <p>Upload your videos and images, put them in order, and they play on your shop TVs in a loop. Change them from your phone in seconds.</p>
+        <div class="actions">
+          <a class="btn gold" href="/signage/#signup">Start 7-day free trial</a>
+          <a class="btn line" href="/apk">Download the TV app</a>
+        </div>
+        <p class="small">No card needed for the trial. Cancel anytime.</p>
+      </div>
+      <img class="scene" src="/signagegeeks/scene.svg" width="792" height="430" alt="Three TVs above a cafe counter showing a coffee menu, a morning combo and a bakery menu">
+    </div>
+  </section>
+
+  <section id="features" class="product features">
+    <div class="wrap">
+      <h2>Your screens, without the USB sticks</h2>
+      <dl class="list three">
+        <div><dt>Videos and images</dt><dd>MP4 videos and JPG or PNG posters. Choose how long each image shows.</dd></div>
+        <div><dt>Works on any Android TV</dt><dd>Google TV, Fire TV, Android TV boxes, smart TVs and tablets.</dd></div>
+        <div><dt>Keeps playing offline</dt><dd>Videos are saved on the TV, so your screen carries on if the internet drops.</dd></div>
+        <div><dt>Starts by itself</dt><dd>After a power cut the TV opens SignageGeeks and plays automatically.</dd></div>
+        <div><dt>Live status</dt><dd>See which screens are online from your dashboard.</dd></div>
+        <div><dt>Playlists</dt><dd>Group your videos and images once, then use them on as many screens as you like.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="product screens steps">
+    <div class="wrap">
+      <div class="pair">
+        <div class="head">
+          <h2>Pair a TV with six digits</h2>
+          <p style="margin-bottom:0">The TV shows a code. Type it into your dashboard and that screen is yours.</p>
+        </div>
+        <div class="tv" role="img" aria-label="Example of a TV showing a pairing code"><div class="code"><span>Your pairing code</span><strong>482 916</strong></div></div>
+      </div>
+      <ol>
+        <li><h3>Create your account</h3><p>Sign up free and upload your videos and images.</p></li>
+        <li><h3>Install the app on your TV</h3><p>On the TV, open the free Downloader app and type <b>hub.attiregeeks.com/apk</b>. On a phone or computer, <a href="/apk">download it here</a>.</p><p>Works on Android TVs and boxes like Google TV and Fire TV. For Samsung, LG, Roku or Apple TV, plug in an Android box.</p></li>
+        <li><h3>Enter the code</h3><p>Add the code in your dashboard, pick what to play, and the screen starts.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="pricing" class="pricing">
+    <div class="wrap">
+      <h2>Pricing</h2>
+      <p class="sub">Billed monthly in Canadian dollars until you cancel.</p>
+      <div class="offers">
+        <div class="offer" data-plan="single">
+          <h3>Per screen</h3>
+          <p class="amt"><strong>$15</strong> a screen each month</p>
+          <div class="qty"><button type="button" aria-label="Fewer screens">&minus;</button><b class="n" aria-live="polite">1</b><button type="button" aria-label="More screens">+</button><span class="unit">screen</span></div>
+          <p class="total">$15 CAD every month</p>
+          <a class="btn dark" href="/signage/#signup">Get started</a>
+        </div>
+        <div class="offer" data-plan="pack5">
+          <h3>Five screens</h3>
+          <p class="amt"><strong>$50</strong> each month, so $10 a screen</p>
+          <div class="qty"><button type="button" aria-label="Fewer packages">&minus;</button><b class="n" aria-live="polite">1</b><button type="button" aria-label="More packages">+</button><span class="unit">package, 5 screens</span></div>
+          <p class="total">$50 CAD every month</p>
+          <a class="btn dark" href="/signage/#signup">Get started</a>
+        </div>
+      </div>
+      <ul class="incl">
+        <li>Unlimited videos, images and playlists</li>
+        <li>1 GB of storage per screen</li>
+        <li>Offline playback and auto-start</li>
+        <li>Online status for every screen</li>
+      </ul>
+      <p class="sub">Create your account first, then pick your plan in the Billing tab of your dashboard. The 7-day free trial covers up to 2 screens.</p>
+    </div>
+  </section>
+
+  <section id="questions" class="faq">
+    <div class="wrap">
+      <h2>Questions</h2>
+      <div>
+        <details><summary>What TV do I need?</summary><p>Any TV with Android TV or Google TV built in, or any TV with an HDMI port plus a Google TV Streamer, Fire TV Stick or Android TV box.</p></details>
+        <details><summary>Can I make my ads in Canva?</summary><p>Yes. Download your Canva design as MP4 (video) or PNG (image) and upload it to your dashboard.</p></details>
+        <details><summary>How do I pay?</summary><p>Create your account, then subscribe in the Billing tab of your dashboard. Pick $15 per screen or the $50 package for five screens. You're billed monthly until you cancel.</p></details>
+        <details><summary>Can I cancel?</summary><p>Yes, anytime. Your screens keep working until the end of the month you paid for.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div><a class="brand" href="/signagegeeks/">SignageGeeks</a><p>Part of <a href="/">Geeks Hub</a>, by AttireGeeks. © <span id="y">2026</span></p></div>
+    <nav aria-label="LoyaltyGeeks"><b>LoyaltyGeeks</b><a href="/loyalty">Overview</a><a href="/loyalty/login">Log in</a><a href="/loyalty/scanner">Staff scanner</a><a href="/loyalty/support">Support</a></nav>
+    <nav aria-label="SignageGeeks"><b>SignageGeeks</b><a href="/signagegeeks/">Overview</a><a href="/signage/">Log in</a><a href="/apk">Download the TV app</a></nav>
+    <nav aria-label="More"><b>More</b><a href="https://attiregeeks.com">AttireGeeks shop</a><a href="/loyalty/privacy">Privacy</a><a href="/loyalty/terms">Terms</a></nav>
+  </div>
+</footer>
 <script src="/signagegeeks/landing.js"></script>
 </body>
 </html>

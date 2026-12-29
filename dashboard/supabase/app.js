@@ -34,12 +34,18 @@
   document.title = 'SignageGeeks Dashboard';
   document.body.innerHTML = `
   <section id="login" class="login hidden">
-    <form id="loginForm" class="card login-card">
-      <img class="login-logo logo-img" src="${LOGO_LIGHT}" alt="SignageGeeks">
+    <div class="login-art">
+      <a class="wordmark" href="/signagegeeks/">SignageGeeks</a>
+      <p>Turn any TV into a menu board</p>
+      <img src="/signagegeeks/scene.svg" alt="">
+    </div>
+    <form id="loginForm" class="login-card">
+      <a class="wordmark" href="/signagegeeks/">SignageGeeks</a>
+      <h1 id="loginTitle">Welcome back</h1>
       <p class="muted" id="loginSub">Sign in to manage your screens</p>
-      <input id="bizName" type="text" placeholder="Business name" autocomplete="organization" class="hidden">
-      <input id="email" type="email" placeholder="Email" autocomplete="username" required>
-      <input id="password" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" minlength="8" required>
+      <input id="bizName" type="text" placeholder="Business name" aria-label="Business name" autocomplete="organization" class="hidden">
+      <input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="username" required>
+      <input id="password" type="password" placeholder="Password (8+ characters)" aria-label="Password" autocomplete="current-password" minlength="8" required>
       <button class="btn primary" type="submit" id="loginBtn">Sign in</button>
       <p id="loginError" class="error"></p>
       <p class="muted small-links">
@@ -217,6 +223,7 @@
     $('#bizName').classList.toggle('hidden', !on);
     $('#bizName').required = on;
     $('#loginSub').textContent = on ? '7 days free, then $15 CAD per screen per month, or 5 screens for $50' : 'Sign in to manage your screens';
+    $('#loginTitle').textContent = on ? 'Start your free trial' : 'Welcome back';
     $('#loginBtn').textContent = on ? 'Start free trial' : 'Sign in';
     $('#toggleSignup').textContent = on ? 'Already have an account? Sign in' : 'New here? Start a 7-day free trial';
     $('#password').autocomplete = on ? 'new-password' : 'current-password';

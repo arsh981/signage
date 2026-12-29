@@ -1,5 +1,7 @@
 /* SignageGeeks dashboard. Light by default with a dark mode switch; layout modelled on clean
    signage CMS dashboards: top nav, page title + action, sort/search on the right, card grids. */
+@font-face { font-family: Marcellus; src: url(/fonts/marcellus.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Figtree; src: url(/fonts/figtree.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
 :root {
   --bg: #f6f7f9; --panel: #fff; --panel2: #f1f3f6; --line: #e2e5ea; --line2: #d3d7de;
   --text: #1d2129; --muted: #5d6573; --accent: #2f6fed; --accent2: #7b4dff; --accent-soft: #eaf1ff;
@@ -53,11 +55,30 @@ label.field { display: block; margin: 12px 0 4px; color: var(--muted); font-size
 
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
 
-/* sign in */
-.login { min-height: calc(100vh - 34px); display: grid; place-items: center; padding: 20px; }
-.login-card { width: 100%; max-width: 360px; display: grid; gap: 12px; padding: 28px; }
-.login-logo { width: 260px; max-width: 80%; margin: 4px auto 6px; display: block; }
-.small-links { font-size: 13px; line-height: 1.9; }
+/* sign in: menu boards on the left, form on the right. Always light, like the other Geeks Hub pages. */
+.wordmark { font: 400 25px/1 Marcellus, "Palatino Linotype", Georgia, serif; color: inherit; text-decoration: none; white-space: nowrap; }
+.login { min-height: calc(100vh - 36px); display: grid; grid-template-columns: 1.1fr 1fr; background: #fff; color: #24102b; font-family: Figtree, system-ui, sans-serif; color-scheme: light;
+  --panel: #fff; --panel2: #f3edf5; --line2: #d3c4d8; --text: #24102b; --muted: #64536b; --accent: #4a2356; --red: #b3261e; }
+.login-art { display: flex; flex-direction: column; min-width: 0; padding: 40px 48px 0; color: #fff; overflow: hidden;
+  background: linear-gradient(#2b1233, #54234f 82%, #7d3557); border-bottom: 26px solid #1b0b22; }
+.login-art p { font: 400 clamp(34px, 3.4vw, 50px)/1.1 Marcellus, Georgia, serif; margin: 56px 0 32px; max-width: 12em; text-wrap: balance; }
+.login-art img { display: block; width: 100%; max-width: 760px; margin: auto auto 0; }
+.login-card { align-self: center; justify-self: center; width: 100%; max-width: 424px; display: grid; gap: 14px; padding: 48px 20px; }
+.login-card .wordmark { display: none; margin-bottom: 28px; }
+.login-card h1 { font: 400 40px/1.1 Marcellus, Georgia, serif; }
+.login-card > .muted:first-of-type { margin-bottom: 10px; }
+.login-card input { padding: 12px 14px; border-radius: 6px; }
+.login-card .btn { min-height: 46px; background: #4a2356; border-color: #4a2356; color: #fff; }
+.login-card .btn:hover { background: #3a1945; filter: none; }
+.login-card .error { margin: 0; }
+.small-links { font-size: 15px; line-height: 2; }
+.small-links a { font-weight: 600; text-decoration: none; }
+.small-links a:hover { text-decoration: underline; }
+@media (max-width: 900px) {
+  .login { grid-template-columns: minmax(0, 1fr); }
+  .login-art { display: none; }
+  .login-card .wordmark { display: block; }
+}
 
 /* top navigation */
 .topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 36px; height: 64px; padding: 0 28px; background: var(--panel); border-bottom: 1px solid var(--line); }
