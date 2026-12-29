@@ -3,9 +3,6 @@
 (() => {
   const cfg = window.SIGNAGE_CONFIG || {};
   const MAX_MB = 50; // upload limit per file (checked again by the API)
-  const ASSETS = cfg.assetBase || 'https://arsh981.github.io/signage/dashboard/';
-  const LOGO_LIGHT = ASSETS + 'logo-dark.png'; // dark text, for the light theme
-  const LOGO_DARK = ASSETS + 'logo-white.png'; // white text, for the dark theme
   const ONLINE_MS = 90 * 1000;
   // Set when the dashboard runs outside Shopify (e.g. hub.attiregeeks.com/signage/). Checkout and
   // account pages then open on the shop, because Shopify's cart only works on its own domain.
@@ -56,7 +53,7 @@
   </section>
   <div id="app" class="hidden">
     <header class="topbar">
-      <a class="brand" href="#screens" data-go="screens"><img class="brand-logo logo-img" src="${LOGO_LIGHT}" alt="SignageGeeks"></a>
+      <a class="wordmark" href="#screens" data-go="screens">SignageGeeks</a>
       <nav class="tabs">
         <button data-tab="videos" class="tab">Content</button>
         <button data-tab="screens" class="tab active">Screens</button>
@@ -270,7 +267,6 @@
   // ---------- light / dark theme ----------
   function applyTheme(t) {
     document.documentElement.dataset.theme = t;
-    document.querySelectorAll('.logo-img').forEach((i) => (i.src = t === 'dark' ? LOGO_DARK : LOGO_LIGHT));
     $('#themeBtn').innerHTML = t === 'dark' ? ICON.sun : ICON.moon;
     $('#themeBtn').title = t === 'dark' ? 'Light mode' : 'Dark mode';
   }
@@ -364,7 +360,7 @@
       <rect x="10" y="30" width="110" height="70" rx="4"/><rect x="20" y="40" width="110" height="70" rx="4" fill="var(--panel)"/>
       <rect x="30" y="50" width="110" height="70" rx="4" fill="var(--panel)"/><path d="M75 75l20 10-20 10z" fill="var(--accent)" stroke="none"/>
       <rect x="160" y="40" width="70" height="90" rx="6" fill="var(--panel)"/><path d="M172 58h46M172 74h46M172 90h30"/>
-      <circle cx="150" cy="85" r="9" fill="var(--accent2)" stroke="none"/><path d="M146 85h8M150 81v8" stroke="#fff"/></svg>`;
+      <circle cx="150" cy="85" r="9" fill="var(--gold)" stroke="none"/><path d="M146 85h8M150 81v8" stroke="#2b1233"/></svg>`;
   const emptyState = (title, html, act, label) => `<div class="empty-state">${ILLO}
       <div class="es-text"><h2>${title}</h2>${html}${act ? `<button class="btn outline" data-act="${act}">${label}</button>` : ''}</div></div>`;
 
