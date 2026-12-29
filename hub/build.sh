@@ -13,6 +13,7 @@ SIGNAGE_DASHBOARD=supabase
 rm -rf public
 mkdir -p public/signage
 cp hub/index.html hub/hub.css hub/hub-bar.css public/
+cp -R hub/fonts public/fonts
 # SignageGeeks landing page ("Learn more"), with the TV app download.
 cp -R hub/signagegeeks public/signagegeeks
 # /loyalty is served by the loyaltygeeks Worker (proxied by cloudflare/worker.js).
