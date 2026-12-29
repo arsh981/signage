@@ -14,6 +14,8 @@ rm -rf public
 mkdir -p public/signage
 cp hub/index.html hub/home.css hub/hub.css hub/hub-bar.css public/
 cp -R hub/fonts public/fonts
+# Geeks Hub logo and icons (glasses: gold lens = LoyaltyGeeks, blue lens = SignageGeeks).
+cp -R hub/brand public/brand
 # SignageGeeks landing page ("Learn more"), with the TV app download.
 cp -R hub/signagegeeks public/signagegeeks
 rm public/signagegeeks/make-scene.py

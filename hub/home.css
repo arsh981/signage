@@ -20,7 +20,8 @@ p { margin: 0; }
 
 .top { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid #e6e1e9; }
 .nav { display: flex; align-items: center; gap: 30px; height: 68px; }
-.brand { font: 400 25px/1 var(--serif); text-decoration: none; white-space: nowrap; }
+.brand { flex: none; }
+.brand img { display: block; width: auto; height: 34px; }
 .nav nav { display: flex; gap: 28px; margin-left: auto; }
 .nav nav a, .login div a { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; color: var(--deep); }
 .nav nav a { padding: 9px 0; font-size: 16px; }
@@ -122,5 +123,9 @@ footer { background: #1c1722; color: #fff; padding: 56px 0; }
   dl { grid-template-columns: minmax(0, 1fr); }
   dl div { padding: 14px 0 18px; }
   .foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 400px) {
+  .nav { gap: 12px; }
+  .nav .brand img { height: 27px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
