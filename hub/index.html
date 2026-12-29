@@ -4,199 +4,138 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Geeks Hub · Tools for local businesses</title>
-<meta name="description" content="SignageGeeks menu screens and LoyaltyGeeks online ordering, points and customer list, for local shops and franchises. By AttireGeeks.">
-<meta name="theme-color" content="#2b1233">
+<meta name="description" content="Two separate tools for local shops, by AttireGeeks. LoyaltyGeeks: loyalty cards, online ordering and reviews. SignageGeeks: menus and promos on your TV.">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/icon.png">
 <link rel="preload" href="/fonts/marcellus.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/hub.css">
+<link rel="stylesheet" href="/home.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-card" viewBox="0 0 48 48"><rect x="7" y="12" width="34" height="24" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="m24 16.5 2.300 4.900 5.300.7-3.900 3.700 1 5.300-4.700-2.600-4.700 2.600 1-5.300-3.900-3.700 5.300-.7z" fill="currentColor"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 48 48"><rect x="6" y="9" width="36" height="24" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M20.5 15.5v11l9-5.500z" fill="currentColor"/><path d="M17 39.5h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+</svg>
 <header class="top">
   <div class="wrap nav">
     <a class="brand" href="/">Geeks Hub</a>
     <nav aria-label="Main">
-      <a href="#loyaltygeeks">LoyaltyGeeks</a>
-      <a href="#signagegeeks">SignageGeeks</a>
-      <a href="#pricing">Pricing</a>
+      <a class="loyalty" href="#loyaltygeeks"><span class="ico"><svg aria-hidden="true"><use href="#i-card"/></svg></span>LoyaltyGeeks</a>
+      <a class="signage" href="#signagegeeks"><span class="ico"><svg aria-hidden="true"><use href="#i-tv"/></svg></span>SignageGeeks</a>
     </nav>
     <details class="login">
       <summary>Log in</summary>
       <div>
-        <a href="/loyalty/login">LoyaltyGeeks</a>
-        <a href="/signage/">SignageGeeks</a>
+        <a class="loyalty" href="/loyalty/login"><span class="ico"><svg aria-hidden="true"><use href="#i-card"/></svg></span>LoyaltyGeeks</a>
+        <a class="signage" href="/signage/"><span class="ico"><svg aria-hidden="true"><use href="#i-tv"/></svg></span>SignageGeeks</a>
       </div>
     </details>
   </div>
 </header>
 
 <main id="main">
-  <section class="hero">
-    <div class="wrap hero-in">
-      <div class="lead">
-        <h1>Menu screens, online orders and rewards for your shop</h1>
-        <p>Geeks Hub makes two tools for local businesses. LoyaltyGeeks takes orders and brings customers back. SignageGeeks runs the TV on your wall.</p>
-        <div class="actions">
-          <a class="btn gold" href="/loyalty/signup">Start LoyaltyGeeks free</a>
-          <a class="btn line" href="/signage/#signup">Try SignageGeeks for 7 days</a>
-        </div>
-      </div>
-
-      <svg class="shop" viewBox="0 0 760 640" role="img" aria-label="A shop at dusk with a menu playing on the TV inside, and a phone showing a rewards card">
-        <defs>
-          <linearGradient id="room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7cf86"/><stop offset="1" stop-color="#e39a5b"/></linearGradient>
-          <linearGradient id="wall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8c2f5b"/><stop offset="1" stop-color="#6b2150"/></linearGradient>
-          <linearGradient id="pass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a2a63"/><stop offset="1" stop-color="#45194f"/></linearGradient>
-          <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dca6"/><stop offset="1" stop-color="#c9974a"/></linearGradient>
-          <clipPath id="win"><rect x="66" y="236" width="400" height="300"/></clipPath>
-          <clipPath id="awn"><path d="M42 172H718L742 236H18Z"/></clipPath>
-        </defs>
-
-        <!-- building -->
-        <rect x="30" y="60" width="700" height="580" fill="url(#wall)"/>
-        <rect x="700" y="60" width="30" height="580" fill="#511840"/>
-        <path d="M14 40H746V62H14Z" fill="#a84470"/><path d="M14 62H746V72H14Z" fill="#4a153b"/>
-        <rect x="52" y="86" width="656" height="74" fill="#3a1238"/>
-        <rect x="58" y="92" width="644" height="62" fill="none" stroke="#e2b866" stroke-width="1.5"/>
-        <text x="380" y="138" text-anchor="middle" class="sign">Your shop</text>
-
-        <!-- window -->
-        <rect x="54" y="224" width="424" height="324" fill="#3a1238"/>
-        <g clip-path="url(#win)">
-          <rect x="66" y="236" width="400" height="300" fill="url(#room)"/>
-          <path d="M66 448H466V536H66Z" fill="#8a3f3b"/>
-          <!-- shelf -->
-          <path d="M84 366H152V374H84Z" fill="#8a3f3b"/>
-          <path d="M92 338h14v28H92zM112 330h12v36h-12zM130 342h16v24h-16z" fill="#b65a45"/>
-          <!-- lamps -->
-          <g stroke="#5b2434" stroke-width="3"><path d="M118 236V282M426 236V282"/></g>
-          <path d="M94 304a24 24 0 0 1 48 0ZM402 304a24 24 0 0 1 48 0Z" fill="#5b2434"/>
-          <ellipse cx="118" cy="305" rx="14" ry="5" fill="#fff4d2"/><ellipse cx="426" cy="305" rx="14" ry="5" fill="#fff4d2"/>
-          <!-- TV -->
-          <path d="M172 286H386V414H172Z" fill="#c9824f"/>
-          <rect x="164" y="276" width="214" height="130" rx="5" fill="#1b0b22"/>
-          <rect x="170" y="282" width="202" height="118" rx="2" fill="#fffaf0"/>
-          <rect x="296" y="282" width="76" height="118" fill="#8c2f5b"/>
-          <text x="182" y="306" class="tvh">Today</text>
-          <g class="tvi"><text x="182" y="331">Latte</text><text x="284" y="331" text-anchor="end">4.75</text><text x="182" y="355">Matcha</text><text x="284" y="355" text-anchor="end">5.50</text><text x="182" y="379">Muffin</text><text x="284" y="379" text-anchor="end">3.95</text></g>
-          <path d="M312 336h38l-5 38h-28Z" fill="#fffaf0"/><path d="M350 344h6a8 8 0 0 1 0 18h-8" fill="none" stroke="#fffaf0" stroke-width="4"/><path d="M322 328q-5-7 0-13M334 328q-5-7 0-13" fill="none" stroke="#e2b866" stroke-width="3" stroke-linecap="round"/>
-          <!-- counter -->
-          <path d="M66 470H466V484H66Z" fill="#f3dca6"/><path d="M66 484H466V536H66Z" fill="#5b2434"/>
-          <!-- espresso machine -->
-          <path d="M92 424h86v46H92z" fill="url(#metal)"/><path d="M92 424h86v10H92z" fill="#fff0c8"/><path d="M104 442h62v28h-62z" fill="#5b2434"/><path d="M118 442h8v9h-8zM144 442h8v9h-8z" fill="#f3dca6"/><path d="M116 459h12v11h-12zM142 459h12v11h-12z" fill="#fffaf0"/>
-          <!-- cake dome -->
-          <path d="M226 460a36 36 0 0 1 72 0Z" fill="#fff4d2" opacity=".55"/><circle cx="262" cy="421" r="5" fill="#5b2434"/><path d="M238 460a11 13 0 0 1 22 0ZM263 460a11 13 0 0 1 22 0Z" fill="#a34a3c"/><path d="M218 460h88v5h-88zM256 465h12v5h-12z" fill="#fffaf0"/>
-          <!-- order bag -->
-          <path d="M344 430h44v40h-44z" fill="#d08a52"/><path d="M376 430h12v40h-12z" fill="#b06b40"/><path d="M354 430v-5a9 9 0 0 1 18 0v5" fill="none" stroke="#8a3f3b" stroke-width="3"/><path d="M350 442h20v14h-20z" fill="#fffaf0"/>
-          <path d="M66 236H180L66 440Z" fill="#fff" opacity=".12"/>
-        </g>
-        <path d="M46 546H486V560H46Z" fill="#a84470"/><path d="M54 560H478V640H54Z" fill="#6b2150"/><path d="M74 578H256V624H74ZM276 578H458V624H276Z" fill="#7d2955"/>
-
-        <!-- door -->
-        <path d="M514 224H690V640H514Z" fill="#3a1238"/>
-        <path d="M526 236H678V640H526Z" fill="#a84470"/>
-        <path d="M546 256H658V532H546Z" fill="url(#room)"/>
-        <path d="M546 256H620L546 400Z" fill="#fff" opacity=".14"/>
-        <path d="M546 552H658V620H546Z" fill="#8c2f5b"/>
-
-        <!-- awning -->
-        <path d="M30 236H730V252H30Z" fill="#2b1233" opacity=".45"/>
-        <g clip-path="url(#awn)"><path d="M18 172H742V236H18Z" fill="#fff4e2"/>
-          <path d="M42 172h48l-20 64H18ZM138 172h48l-14 64h-52ZM234 172h48l-8 64h-52ZM332 172h48v64h-54ZM428 172h48l4 64h-52ZM524 172h48l11 64h-52ZM620 172h48l18 64h-52Z" fill="#e2b866"/></g>
-        <g id="scallops"></g>
-
-        <!-- phone in front -->
-        <ellipse cx="596" cy="636" rx="112" ry="8" fill="#1b0b22" opacity=".5"/>
-        <rect x="500" y="272" width="186" height="364" rx="28" fill="#1b0b22"/><rect x="503" y="275" width="180" height="358" rx="25" fill="none" stroke="#7a5a86" stroke-width="1.5"/>
-        <rect x="509" y="281" width="168" height="346" rx="20" fill="#fbf7fc"/>
-        <rect x="568" y="289" width="50" height="11" rx="6" fill="#1b0b22"/>
-        <rect x="519" y="314" width="148" height="176" rx="12" fill="url(#pass)"/>
-        <text x="531" y="337" class="p1">Your shop</text>
-        <text x="531" y="378" class="pts">820</text><text x="531" y="395" class="p2">points</text>
-        <rect x="531" y="406" width="124" height="6" rx="3" fill="#fff" opacity=".25"/><rect x="531" y="406" width="102" height="6" rx="3" fill="#e2b866"/>
-        <rect x="531" y="424" width="124" height="54" rx="5" fill="#fff"/><g id="bars"></g>
-        <text x="519" y="516" class="p3">Pickup order</text>
-        <g class="p4"><text x="519" y="538">2 × Latte</text><text x="667" y="538" text-anchor="end">$9.50</text><text x="519" y="557">1 × Muffin</text><text x="667" y="557" text-anchor="end">$3.95</text></g>
-        <rect x="519" y="574" width="148" height="36" rx="9" fill="#2b1233"/><text x="593" y="597" text-anchor="middle" class="p5">Ready to collect</text>
-      </svg>
-    </div>
-  </section>
-
-  <section id="loyaltygeeks" class="product orders">
-    <div class="wrap">
-      <div class="head">
-        <h2>LoyaltyGeeks</h2>
-        <p>Online ordering, points and your customer list in one place, for one shop or a whole franchise.</p>
-        <div class="actions">
-          <a class="btn dark" href="/loyalty/signup">Start free</a>
-          <a class="btn" href="/loyalty">Learn more</a>
-        </div>
-      </div>
-      <dl class="list three">
-        <div><dt>Online ordering</dt><dd>Every location gets its own ordering page, and staff see orders arrive on a live board.</dd></div>
-        <div><dt>Points and rewards</dt><dd>Customers earn the same points online and at the counter. You set the reward levels.</dd></div>
-        <div><dt>Apple and Google Wallet cards</dt><dd>The card sits on the customer's phone and the points stay up to date.</dd></div>
-        <div><dt>One customer list</dt><dd>Orders, visits, points and reviews land on a single profile.</dd></div>
-        <div><dt>Reviews and campaigns</dt><dd>Ask for Google reviews, draft replies with AI and win back quiet regulars.</dd></div>
-        <div><dt>Locations and franchises</dt><dd>Give each franchise owner a login, while cards and points work at every store.</dd></div>
-      </dl>
-    </div>
-  </section>
-
-  <section id="signagegeeks" class="product screens">
-    <div class="wrap">
-      <div class="head">
-        <h2>SignageGeeks</h2>
-        <p>Turn a TV into a menu board or promo screen, and change it from your phone.</p>
-        <div class="actions">
-          <a class="btn gold" href="/signage/#signup">Start 7-day free trial</a>
-          <a class="btn line" href="/signagegeeks/">Learn more</a>
-        </div>
-        <p class="note">No card needed for the trial. Works with Android TV, Google TV and Fire TV, or any HDMI TV with one of those boxes.</p>
-      </div>
-      <div class="tv" role="img" aria-label="Example of a menu board playing on a TV">
-        <div class="glass">
-          <div class="menu">
-            <h3>Lunch</h3>
-            <p><span>Tomato soup</span><b>7.50</b></p>
-            <p><span>Club sandwich</span><b>11.95</b></p>
-            <p><span>Garden salad</span><b>9.75</b></p>
-            <p><span>Iced tea</span><b>3.50</b></p>
-          </div>
-          <svg viewBox="0 0 200 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <rect width="200" height="220" fill="#e2b866"/><circle cx="104" cy="128" r="92" fill="#c9974a"/><circle cx="100" cy="118" r="88" fill="#fffaf0"/><circle cx="100" cy="118" r="66" fill="#f0e2cc"/><circle cx="100" cy="118" r="60" fill="#d4542f"/><path d="M40 118a60 60 0 0 1 60-60 66 66 0 0 0-46 98 60 60 0 0 1-14-38Z" fill="#e8754a"/><path d="M78 122q14-34 44-18-8 34-44 18Z" fill="#4f7a3a"/><path d="M78 122q24-8 44-18" stroke="#8fb56f" stroke-width="2.5" fill="none"/><path d="M106 146q16-14 26 2-14 12-26-2Z" fill="#6b9450"/><circle cx="72" cy="92" r="5" fill="#fff0c8"/><circle cx="128" cy="86" r="4" fill="#fff0c8"/><circle cx="84" cy="154" r="4" fill="#fff0c8"/>
+  <div class="wrap intro">
+    <h1>Two tools for your shop</h1>
+    <p>They are separate products, each with its own account and price. Use one or both.</p>
+  </div>
+  <div class="panes">
+    <article class="pane loyalty">
+      <div class="in">
+        <h2><span class="ico"><svg aria-hidden="true"><use href="#i-card"/></svg></span>LoyaltyGeeks</h2>
+        <p class="what">Rewards and online orders</p>
+        <p class="desc">Loyalty cards on your customers’ phones, an online ordering page and help with your reviews.</p>
+        <div class="actions"><a class="btn main" href="/loyalty/signup">Start free</a><a class="btn" href="#loyaltygeeks">Features and prices</a></div>
+        <p class="log">Already a customer? <a href="/loyalty/login">Log in to LoyaltyGeeks</a></p>
+        <div class="pic">
+          <svg class="art" viewBox="0 8 520 276" role="img" aria-label="Example of a rewards card and a pickup order">
+            <defs><linearGradient id="pass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a03a74"/><stop offset="1" stop-color="#5b1f56"/></linearGradient></defs>
+            <g transform="translate(-36 6) rotate(-5 190 160)">
+              <rect x="50" y="54" width="300" height="190" rx="16" fill="#170819" opacity=".5"/>
+              <rect x="42" y="42" width="300" height="190" rx="16" fill="url(#pass)"/>
+              <path d="M42 58a16 16 0 0 1 16-16h268a16 16 0 0 1 16 16v24H42Z" fill="#e2b866"/>
+              <text x="62" y="69" class="a1">Your shop rewards</text>
+              <text x="62" y="146" class="a2">820</text><text x="62" y="170" class="a3">points</text>
+              <rect x="62" y="190" width="150" height="8" rx="4" fill="#fff" opacity=".25"/><rect x="62" y="190" width="123" height="8" rx="4" fill="#e2b866"/>
+              <rect x="238" y="104" width="84" height="100" rx="6" fill="#fff"/><g id="qr" shape-rendering="crispEdges" transform="translate(247 121)" fill="#2b1233"></g>
+            </g>
+            <g transform="translate(20 0)"><rect x="322" y="82" width="178" height="184" rx="14" fill="#170819" opacity=".45"/>
+            <rect x="314" y="72" width="178" height="184" rx="14" fill="#fff"/>
+            <text x="332" y="104" class="a4">New online order</text>
+            <g class="a5"><text x="332" y="132">2 × Latte</text><text x="474" y="132" text-anchor="end">$9.50</text><text x="332" y="156">1 × Muffin</text><text x="474" y="156" text-anchor="end">$3.95</text></g>
+            <path d="M332 172h142" stroke="#dfd3e3"/><text x="332" y="194" class="a5">Points added to card</text>
+            <rect x="332" y="208" width="142" height="32" rx="7" fill="#2b1233"/><text x="403" y="229" text-anchor="middle" class="a6">Ready to collect</text></g>
           </svg>
         </div>
       </div>
-      <dl class="list three">
-        <div><dt>Videos and images</dt><dd>Upload them, set the order, and they play in a loop.</dd></div>
-        <div><dt>Keeps playing offline</dt><dd>Everything is saved on the TV, so the screen carries on if the internet drops.</dd></div>
-        <div><dt>Pairs with a code</dt><dd>Type the six digits shown on the TV into your dashboard.</dd></div>
-      </dl>
-    </div>
-  </section>
+    </article>
+    <article class="pane signage">
+      <div class="in">
+        <h2><span class="ico"><svg aria-hidden="true"><use href="#i-tv"/></svg></span>SignageGeeks</h2>
+        <p class="what">Menus and promos on your TV</p>
+        <p class="desc">Turn the TV on your wall into a menu board, and change what it shows from your phone.</p>
+        <div class="actions"><a class="btn main" href="/signage/#signup">Start 7-day free trial</a><a class="btn" href="#signagegeeks">Features and prices</a></div>
+        <p class="log">Already a customer? <a href="/signage/">Log in to SignageGeeks</a></p>
+        <div class="pic">
+          <div class="tv" role="img" aria-label="Example of a menu board playing on a TV">
+            <div class="glass">
+              <div class="menu"><b>Lunch</b><p><span>Tomato soup</span><span>7.50</span></p><p><span>Club sandwich</span><span>11.95</span></p><p><span>Garden salad</span><span>9.75</span></p><p><span>Iced tea</span><span>3.50</span></p></div>
+              <svg viewBox="0 0 200 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="200" height="220" fill="#14567a"/><circle cx="104" cy="128" r="92" fill="#0d3f5b"/><circle cx="100" cy="118" r="88" fill="#fffaf0"/><circle cx="100" cy="118" r="66" fill="#f0e2cc"/><circle cx="100" cy="118" r="60" fill="#d4542f"/><path d="M40 118a60 60 0 0 1 60-60 66 66 0 0 0-46 98 60 60 0 0 1-14-38Z" fill="#e8754a"/><path d="M78 122q14-34 44-18-8 34-44 18Z" fill="#4f7a3a"/><path d="M78 122q24-8 44-18" stroke="#8fb56f" stroke-width="2.5" fill="none"/><path d="M106 146q16-14 26 2-14 12-26-2Z" fill="#6b9450"/><circle cx="72" cy="92" r="5" fill="#fff0c8"/><circle cx="128" cy="86" r="4" fill="#fff0c8"/><circle cx="84" cy="154" r="4" fill="#fff0c8"/>
+          </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
 
-  <section id="pricing" class="pricing">
+  <section id="loyaltygeeks" class="product loyalty">
     <div class="wrap">
-      <h2>Pricing</h2>
-      <p class="sub">All prices are in Canadian dollars, billed monthly.</p>
-      <div class="plans">
-        <div>
-          <h3>LoyaltyGeeks <small>per location</small></h3>
+      <header><span class="ico"><svg aria-hidden="true"><use href="#i-card"/></svg></span><div><h2>LoyaltyGeeks</h2><p>Brings customers back and takes their orders.</p></div></header>
+      <div class="cols">
+        <dl>
+          <div><dt>Points and rewards</dt><dd>Customers earn the same points online and at the counter. You set the reward levels.</dd></div>
+          <div><dt>Apple and Google Wallet cards</dt><dd>The card sits on the customer’s phone and the points stay up to date.</dd></div>
+          <div><dt>Online ordering</dt><dd>Every location gets its own ordering page, and staff see orders arrive on a live board.</dd></div>
+          <div><dt>Reviews and campaigns</dt><dd>Ask for Google reviews, draft replies with AI and win back quiet regulars.</dd></div>
+          <div><dt>One customer list</dt><dd>Orders, visits, points and reviews land on a single profile.</dd></div>
+          <div><dt>Locations and franchises</dt><dd>Give each franchise owner a login, while cards and points work at every store.</dd></div>
+        </dl>
+        <div class="price">
+          <h3>LoyaltyGeeks prices</h3>
+          <p>CAD per location, billed monthly</p>
           <ul>
             <li><b>Starter</b><span>Ordering, points, wallet cards and customer list</span><strong>$79</strong></li>
             <li><b>Growth</b><span>Adds campaigns, automations and AI review replies</span><strong>$199</strong></li>
             <li><b>Pro</b><span>Adds multi-location reports, franchise controls and priority support</span><strong>$299</strong></li>
           </ul>
-          <a class="btn dark" href="/loyalty/signup">Start free</a>
+          <div class="actions"><a class="btn main" href="/loyalty/signup">Start free</a><a class="btn" href="/loyalty">Learn more</a></div>
         </div>
-        <div>
-          <h3>SignageGeeks</h3>
+      </div>
+    </div>
+  </section>
+
+  <section id="signagegeeks" class="product signage">
+    <div class="wrap">
+      <header><span class="ico"><svg aria-hidden="true"><use href="#i-tv"/></svg></span><div><h2>SignageGeeks</h2><p>Puts your menu and promos on the TV in your shop.</p></div></header>
+      <div class="cols">
+        <dl>
+          <div><dt>Videos and images</dt><dd>Upload them, set the order, and they play in a loop.</dd></div>
+          <div><dt>Change it from your phone</dt><dd>Swap a menu or promo from your dashboard, wherever you are.</dd></div>
+          <div><dt>Keeps playing offline</dt><dd>Everything is saved on the TV, so the screen carries on if the internet drops.</dd></div>
+          <div><dt>Pairs with a code</dt><dd>Type the six digits shown on the TV into your dashboard.</dd></div>
+          <div><dt>Starts by itself</dt><dd>After a power cut, the TV opens SignageGeeks and plays again.</dd></div>
+          <div><dt>Works with your TV</dt><dd>Android TV, Google TV and Fire TV, or any HDMI TV with one of those boxes.</dd></div>
+        </dl>
+        <div class="price">
+          <h3>SignageGeeks prices</h3>
+          <p>CAD, billed monthly</p>
           <ul>
             <li><b>One screen</b><span>1 GB of storage, unlimited playlists</span><strong>$15</strong></li>
             <li><b>Five screens</b><span>The same for each screen, at $10 a screen</span><strong>$50</strong></li>
           </ul>
-          <a class="btn dark" href="/signage/#signup">Start 7-day free trial</a>
+          <div class="actions"><a class="btn main" href="/signage/#signup">Start 7-day free trial</a><a class="btn" href="/signagegeeks/">Learn more</a></div>
+          <p class="note">No card needed for the trial.</p>
         </div>
       </div>
     </div>
@@ -206,21 +145,20 @@
 <footer>
   <div class="wrap foot">
     <div><a class="brand" href="/">Geeks Hub</a><p>By AttireGeeks. © <span id="y">2026</span></p></div>
-    <nav aria-label="LoyaltyGeeks"><b>LoyaltyGeeks</b><a href="/loyalty">Overview</a><a href="/loyalty/login">Log in</a><a href="/loyalty/scanner">Staff scanner</a><a href="/loyalty/support">Support</a></nav>
-    <nav aria-label="SignageGeeks"><b>SignageGeeks</b><a href="/signagegeeks/">Overview</a><a href="/signage/">Log in</a><a href="/apk">Download the TV app</a></nav>
+    <nav aria-label="LoyaltyGeeks"><b class="loyalty"><span class="ico"><svg aria-hidden="true"><use href="#i-card"/></svg></span>LoyaltyGeeks</b><a href="/loyalty">Overview</a><a href="/loyalty/login">Log in</a><a href="/loyalty/scanner">Staff scanner</a><a href="/loyalty/support">Support</a></nav>
+    <nav aria-label="SignageGeeks"><b class="signage"><span class="ico"><svg aria-hidden="true"><use href="#i-tv"/></svg></span>SignageGeeks</b><a href="/signagegeeks/">Overview</a><a href="/signage/">Log in</a><a href="/apk">Download the TV app</a></nav>
     <nav aria-label="More"><b>More</b><a href="https://attiregeeks.com">AttireGeeks shop</a><a href="/loyalty/privacy">Privacy</a><a href="/loyalty/terms">Terms</a></nav>
   </div>
 </footer>
 <script>
 {
   document.getElementById('y').textContent = new Date().getFullYear();
-  // Awning edge and card barcode in the shop picture.
-  let s = '';
-  for (let i = 0; i < 14; i++) s += `<path d="M${18 + i * 51.7} 235h51.7v9a25.85 20 0 0 1-51.7 0Z" fill="${i % 2 ? '#fff4e2' : '#e2b866'}"/>`;
-  document.getElementById('scallops').innerHTML = s;
-  let x = 540, b = '';
-  for (const w of '31213112321131221312311213211') { if (x > 644) break; b += `<rect x="${x}" y="431" width="${w}" height="40" fill="#1b0b22"/>`; x += +w + 2; }
-  document.getElementById('bars').innerHTML = b;
+  // Sample QR pattern on the rewards card (decoration, not a real code).
+  const n = 11, c = 6;
+  const eye = (x, y) => [[0, 0], [n - 3, 0], [0, n - 3]].some(([a, b]) => x >= a && x < a + 3 && y >= b && y < b + 3);
+  let q = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (eye(x, y) || (x * 7 + y * 5 + x * y * 3) % 5 < 2) q += `<rect x="${x * c}" y="${y * c}" width="${c + .1}" height="${c + .1}"/>`;
+  document.getElementById('qr').innerHTML = q;
   // Close the log in menu on an outside click or Escape.
   const d = document.querySelector('.login');
   document.addEventListener('click', (e) => { if (!d.contains(e.target)) d.open = false; });
