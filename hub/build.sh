@@ -35,11 +35,15 @@ fi
 cp dashboard/index.html dashboard/app.js dashboard/config.js dashboard/import.html $ASSETS "$NEW/"
 
 # Off Shopify: send checkout/account links to the shop, and load the logo locally.
+# checkoutUrl: LoyaltyGeeks (which holds the Stripe key) opens a checkout with the number of screens and login email.
+# stripePortalUrl: where customers cancel or change their card.
 # Stripe Payment Links on the AttireGeeks Stripe account ($15 CAD/screen, $50 CAD/5 screens, monthly).
 SHOP_CONFIG='window.SIGNAGE_CONFIG.shopUrl = "https://attiregeeks.com";
 window.SIGNAGE_CONFIG.assetBase = "/signage/";
 window.SIGNAGE_CONFIG.stripeSingleLink = "https://buy.stripe.com/dRm6oHc992Cw33AaFd3cc00";
-window.SIGNAGE_CONFIG.stripePackLink = "https://buy.stripe.com/14A5kDc99cd6bA628H3cc01";'
+window.SIGNAGE_CONFIG.stripePackLink = "https://buy.stripe.com/14A5kDc99cd6bA628H3cc01";
+window.SIGNAGE_CONFIG.checkoutUrl = "/loyalty/api/signage/checkout";
+window.SIGNAGE_CONFIG.stripePortalUrl = "https://billing.stripe.com/p/login/dRm6oHc992Cw33AaFd3cc00";'
 echo "$SHOP_CONFIG" >> public/signage/config.js
 [ "$NEW" = public/signage ] || echo "$SHOP_CONFIG" >> "$NEW/config.js"
 echo "Hub built into public/ (SignageGeeks dashboard: $SIGNAGE_DASHBOARD)"
