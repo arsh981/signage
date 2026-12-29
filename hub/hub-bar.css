@@ -1,12 +1,12 @@
 /* Thin bar linking the Geeks Hub apps; same look as LoyaltyGeeks' hub bar. */
 @font-face { font-family: Figtree; src: url(/fonts/figtree.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
-.hub-bar { background: #1b0b22; color: #dccbe1; font: 12px/1.4 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.hub-bar { background: #061c29; color: #c3dbe6; font: 12px/1.4 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif; }
 .hub-bar .in { max-width: 1240px; margin: 0 auto; padding: 0 max(20px, 3vw); height: 36px; display: flex; align-items: center; gap: 18px; }
-.hub-bar a { color: #dccbe1; text-decoration: none; }
+.hub-bar a { color: #c3dbe6; text-decoration: none; }
 .hub-bar a:hover { color: #fff; }
 .hub-bar .home { font-weight: 600; color: #fff; }
-.hub-bar .home:hover { color: #e2b866; }
-.hub-bar .sep { width: 1px; height: 12px; background: #5b3d66; }
+.hub-bar .home:hover { color: #9bd8ee; }
+.hub-bar .sep { width: 1px; height: 12px; background: #2c5a75; }
 .hub-bar .cur { font-weight: 600; color: #fff; }
 .hub-bar .shop { margin-left: auto; }
 @media (max-width: 560px) { .hub-bar .shop { display: none; } }

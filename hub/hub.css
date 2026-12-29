@@ -41,17 +41,17 @@ p { margin: 0; }
 .hero-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 48px; align-items: end; }
 .lead { align-self: center; padding: 56px 0; }
 .lead p { color: #eadcec; font-size: 19px; max-width: 32em; margin: 22px 0 30px; }
-svg.shop { display: block; width: 100%; max-height: calc(100vh - 110px); min-height: 380px; margin-top: 36px; }
-svg.shop text { font-family: Figtree, system-ui, sans-serif; }
-svg.shop .sign { font: 400 44px var(--serif); fill: #f0cc83; letter-spacing: 1px; }
-svg.shop .tvh { font: 400 20px var(--serif); fill: #2b1233; }
-svg.shop .tvi { font-size: 14px; font-weight: 600; fill: #2b1233; }
-svg.shop .p1 { font-size: 13px; font-weight: 600; fill: #fff; }
-svg.shop .p2 { font-size: 12px; fill: #eadcec; }
-svg.shop .pts { font: 400 38px var(--serif); fill: #fff; }
-svg.shop .p3 { font-size: 14px; font-weight: 700; fill: #24102b; }
-svg.shop .p4 { font-size: 13px; fill: #4b3a52; }
-svg.shop .p5 { font-size: 13px; font-weight: 600; fill: #fff; }
+.shop { display: block; width: 100%; max-height: calc(100vh - 110px); min-height: 380px; margin-top: 36px; }
+.shop text { font-family: Figtree, system-ui, sans-serif; }
+.shop .sign { font: 400 44px var(--serif); fill: #f0cc83; letter-spacing: 1px; }
+.shop .tvh { font: 400 20px var(--serif); fill: #2b1233; }
+.shop .tvi { font-size: 14px; font-weight: 600; fill: #2b1233; }
+.shop .p1 { font-size: 13px; font-weight: 600; fill: #fff; }
+.shop .p2 { font-size: 12px; fill: #eadcec; }
+.shop .pts { font: 400 38px var(--serif); fill: #fff; }
+.shop .p3 { font-size: 14px; font-weight: 700; fill: #24102b; }
+.shop .p4 { font-size: 13px; fill: #4b3a52; }
+.shop .p5 { font-size: 13px; font-weight: 600; fill: #fff; }
 
 .product, .pricing { padding: clamp(60px, 8vw, 112px) 0; }
 .product .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px clamp(32px, 6vw, 88px); }
@@ -103,7 +103,7 @@ footer { background: var(--plum); color: #fff; padding: 56px 0; }
   .hero-in, .product .wrap, .plans { grid-template-columns: minmax(0, 1fr); }
   .hero-in { gap: 0; }
   .lead { padding: 40px 0 0; }
-  svg.shop { max-height: none; min-height: 0; max-width: 620px; margin: 32px auto 0; }
+  .shop { max-height: none; min-height: 0; max-width: 620px; margin: 32px auto 0; }
   .three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .orders .head { grid-template-columns: minmax(0, 1fr); row-gap: 26px; }
   .orders .head > p { margin-top: -8px; }

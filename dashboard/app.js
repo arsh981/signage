@@ -13,6 +13,7 @@
 
   // ---------- page skeleton ----------
   const ICON = {
+    mark: '<svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13.500" rx="2"/><path d="M8 21h8"/><path d="M10 7.800v6l5-3z" fill="currentColor"/></svg>',
     sort: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>',
     search: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
     moon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
@@ -32,12 +33,12 @@
   document.body.innerHTML = `
   <section id="login" class="login hidden">
     <div class="login-art">
-      <a class="wordmark" href="/signagegeeks/">SignageGeeks</a>
+      <a class="wordmark" href="/signagegeeks/">${ICON.mark}SignageGeeks</a>
       <p>Turn any TV into a menu board</p>
       <img src="/signagegeeks/scene.svg" alt="">
     </div>
     <form id="loginForm" class="login-card">
-      <a class="wordmark" href="/signagegeeks/">SignageGeeks</a>
+      <a class="wordmark" href="/signagegeeks/">${ICON.mark}SignageGeeks</a>
       <h1 id="loginTitle">Welcome back</h1>
       <p class="muted" id="loginSub">Sign in to manage your screens</p>
       <input id="bizName" type="text" placeholder="Business name" aria-label="Business name" autocomplete="organization" class="hidden">
@@ -53,7 +54,7 @@
   </section>
   <div id="app" class="hidden">
     <header class="topbar">
-      <a class="wordmark" href="#screens" data-go="screens">SignageGeeks</a>
+      <a class="wordmark" href="#screens" data-go="screens">${ICON.mark}SignageGeeks</a>
       <nav class="tabs">
         <button data-tab="videos" class="tab">Content</button>
         <button data-tab="screens" class="tab active">Screens</button>
@@ -360,7 +361,7 @@
       <rect x="10" y="30" width="110" height="70" rx="4"/><rect x="20" y="40" width="110" height="70" rx="4" fill="var(--panel)"/>
       <rect x="30" y="50" width="110" height="70" rx="4" fill="var(--panel)"/><path d="M75 75l20 10-20 10z" fill="var(--accent)" stroke="none"/>
       <rect x="160" y="40" width="70" height="90" rx="6" fill="var(--panel)"/><path d="M172 58h46M172 74h46M172 90h30"/>
-      <circle cx="150" cy="85" r="9" fill="var(--gold)" stroke="none"/><path d="M146 85h8M150 81v8" stroke="#2b1233"/></svg>`;
+      <circle cx="150" cy="85" r="9" fill="var(--sky)" stroke="none"/><path d="M146 85h8M150 81v8" stroke="#0b2e42"/></svg>`;
   const emptyState = (title, html, act, label) => `<div class="empty-state">${ILLO}
       <div class="es-text"><h2>${title}</h2>${html}${act ? `<button class="btn outline" data-act="${act}">${label}</button>` : ''}</div></div>`;
 
