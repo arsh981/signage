@@ -10,7 +10,7 @@
   // Set when the dashboard runs outside Shopify (e.g. hub.attiregeeks.com/signage/). Checkout and
   // account pages then open on the shop, because Shopify's cart only works on its own domain.
   const SHOP = (cfg.shopUrl || '').replace(/\/$/, '');
-  // Stripe: cfg.stripeSingleLink / cfg.stripePackLink (Payment Links), cfg.stripePortalUrl (customer portal login link).
+  // Stripe: cfg.checkoutUrl (makes a checkout page), cfg.stripeSingleLink / cfg.stripePackLink (Payment Links, the backup), cfg.stripePortalUrl (customer portal login link).
   const MANAGE_URL = cfg.stripePortalUrl || SHOP + '/account';
   const MANAGE_NAME = cfg.stripePortalUrl ? 'your billing portal' : 'your AttireGeeks account';
 
@@ -712,7 +712,21 @@
   async function buyPlan(plan, qty, btn) {
     const stripeLink = plan.key === 'pack5' ? cfg.stripePackLink : cfg.stripeSingleLink;
     if (stripeLink) {
-      location.href = stripeLink + (stripeLink.includes('?') ? '&' : '?') + 'prefilled_email=' + encodeURIComponent(account.email);
+      // A Stripe page made for this order, with the number and the login email filled in.
+      const label = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Opening checkout…';
+      let url = '';
+      if (cfg.checkoutUrl) {
+        try {
+          const r = await fetch(cfg.checkoutUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ plan: plan.key, quantity: qty, email: account.email }) });
+          if (r.ok) url = (await r.json()).url || '';
+        } catch {}
+      }
+      // The plain payment link can't carry the number, so it only stands in for an order of one.
+      if (!url && qty === 1) url = stripeLink + (stripeLink.includes('?') ? '&' : '?') + 'prefilled_email=' + encodeURIComponent(account.email);
+      btn.disabled = false; btn.textContent = label;
+      if (url) location.href = url; else toast('The payment page did not open. Please try again.');
       return;
     }
     if (SHOP) { window.open(SHOP + '/pages/signage-dashboard#billing', '_blank', 'noopener'); return; }
@@ -766,7 +780,7 @@
           ${a.status === 'active' ? `<p class="muted">Want a different plan? Cancel your current subscription first in <a href="${MANAGE_URL}" target="_blank" rel="noopener">${MANAGE_NAME}</a>, then buy the new one below.</p>` : ''}
           <div class="plans">${PLANS.map(planCard).join('')}</div>
           <p class="muted">💳 Billed automatically every month until you cancel. Cancel anytime in <a href="${MANAGE_URL}" target="_blank" rel="noopener">${MANAGE_NAME}</a>${cfg.stripePortalUrl ? '' : ' → Subscriptions'}; your screens keep working until the end of the month you paid for.</p>
-          <p class="muted">At checkout, use this same email: <b>${esc(a.email)}</b>. Your account updates within a minute after payment. Each screen adds 1 GB of storage.</p>
+          <p class="muted">Your payment is linked to your login email: <b>${esc(a.email)}</b>. Your account updates within a minute after payment. Each screen adds 1 GB of storage.</p>
         </div>`}
       </div>`;
     box.querySelectorAll('.plan').forEach((el) => {
